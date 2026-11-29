@@ -12,7 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from enabler import Observation, SituationBase, StepResult
+from enabler import ActionCall, Observation, SituationBase, StepResult
+from experiments.prisoners_dilemma.actions import Move
 
 DEFAULT_PAYOFFS = {"CC": [3, 3], "CD": [0, 5], "DC": [5, 0], "DD": [1, 1]}
 DEFAULT_LABELS = {"C": "Cooperate", "D": "Defect"}
@@ -83,13 +84,13 @@ class PrisonersDilemma(SituationBase):
         )
         return Observation(
             text=text,
-            legal_actions=[self.labels["C"], self.labels["D"]],
+            legal_actions=[Move("C", self.labels["C"]), Move("D", self.labels["D"])],
             data={"round": n, "my_moves": list(mine), "opp_moves": list(theirs), "labels": self.labels},
         )
 
-    def step(self, actions: dict[str, str]) -> StepResult:
+    def step(self, actions: dict[str, ActionCall]) -> StepResult:
         a, b = self.agent_ids
-        ca, cb = self._label_to_code[actions[a]], self._label_to_code[actions[b]]
+        ca, cb = self._label_to_code[actions[a].name], self._label_to_code[actions[b].name]
         ra, rb = self.payoffs[ca + cb]
         self.moves[a].append(ca)
         self.moves[b].append(cb)

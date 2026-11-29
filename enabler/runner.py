@@ -15,7 +15,8 @@ from typing import Any
 
 import yaml
 
-from enabler.agent_builder import LLMAgent, build_agent
+from enabler.actions import validate_call
+from enabler.agent_builder import Decision, LLMAgent, build_agent
 from enabler.registry import Registry
 from enabler.situation_builder import build_situation
 from enabler.storage_builder import JsonlStorage, build_storage
@@ -68,7 +69,14 @@ def play_game(
     while not situation.done:
         if t >= max_steps:
             raise RuntimeError(f"{spec.game_id}: exceeded max_steps={max_steps}")
-        decisions = {aid: agents[aid].act(situation.observe(aid)) for aid in situation.active_agents()}
+        decisions: dict[str, Decision] = {}
+        for aid in situation.active_agents():
+            obs = situation.observe(aid)
+            decision = agents[aid].act(obs)
+            error = validate_call(obs.legal_actions, decision.action)
+            if error:  # LLM agents always return a legal action, so this is a strategy bug
+                raise RuntimeError(f"{spec.game_id}: agent '{names[aid]}' chose an illegal action: {error}")
+            decisions[aid] = decision
         result = situation.step({aid: d.action for aid, d in decisions.items()})
         storage.write_step(
             {
@@ -78,7 +86,7 @@ def play_game(
                 "decisions": {
                     aid: {
                         "agent": names[aid],
-                        "action": d.action,
+                        "action": d.action.to_dict(),
                         "reasoning": d.reasoning,
                         "valid": d.valid,
                         **d.meta,

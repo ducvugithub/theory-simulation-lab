@@ -3,6 +3,7 @@
 Do LLM agents play the repeated prisoner's dilemma the way game theory predicts?
 
 - `situation.py`: the game rules. Payoffs, rounds and labels come from the config.
+- `actions.py`: the two moves, one tool each, named by the configured labels.
 - `strategies.py`: reference strategies (tit-for-tat, grim trigger, Pavlov, ...).
 - `registry.py`: names the config can use.
 - `hypotheses.py`: theory predictions and the metrics that test them.

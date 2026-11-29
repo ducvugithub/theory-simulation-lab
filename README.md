@@ -20,8 +20,9 @@ More theory areas will follow.
 
 ```
 enabler/                  reusable building blocks (no theory-specific code)
+  actions.py              ActionBase, ActionCall: what an agent can do; LLM agents get them as tools
   llm_factory.py          one interface to Claude, OpenAI-compatible servers (vLLM, Ollama, Qwen), mock
-  agent_builder.py        AgentBase, LLMAgent, build_agent from config
+  agent_builder.py        AgentBase, generic LLMAgent, build_agent from config
   situation_builder.py    SituationBase (rules as code), build_situation from config
   storage_builder.py      append-only JSONL, resumable
   runner.py               runs matchups x seeds x repeats, skips finished games
@@ -31,8 +32,13 @@ experiments/
 tests/
 ```
 
-An experiment folder holds its own rules (`situation.py`), agents (`strategies.py`),
-registry, hypotheses, configs, analysis and results. Experiments import from `enabler`,
+An experiment folder holds its own rules (`situation.py`), actions (`actions.py`),
+rule-based agents (`strategies.py`), registry, hypotheses, configs, analysis and results.
+LLM agents need no code: the generic `LLMAgent` is configured in YAML.
+
+Each turn, the situation says who acts and gives each of them an observation: the state
+as text plus the legal actions. An LLM agent gets those actions as tools and calls one.
+An illegal call is retried once, then replaced by a random legal action and flagged invalid. Experiments import from `enabler`,
 never the other way round.
 
 ## Setup

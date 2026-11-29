@@ -9,13 +9,14 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
+from enabler.actions import ActionBase, ActionCall
 from enabler.registry import Registry
 
 
 @dataclass
 class Observation:
     text: str  # what an LLM agent reads
-    legal_actions: list[str]
+    legal_actions: list[ActionBase]  # given to LLM agents as tools
     data: dict[str, Any] = field(default_factory=dict)  # structured view for rule-based agents
 
 
@@ -38,14 +39,19 @@ class SituationBase(ABC):
         """Static description of the situation, shown once to an agent."""
 
     def active_agents(self) -> list[str]:
-        """Who acts this step. Default: everyone at once (simultaneous moves)."""
+        """Who acts this step. Default: everyone at once (simultaneous moves).
+
+        Turn-based games return one agent. For several actions per turn, keep
+        returning the same agent until it takes an end-turn action.
+        """
         return list(self.agent_ids)
 
     @abstractmethod
     def observe(self, agent_id: str) -> Observation: ...
 
     @abstractmethod
-    def step(self, actions: dict[str, str]) -> StepResult: ...
+    def step(self, actions: dict[str, ActionCall]) -> StepResult:
+        """Apply validated actions, one per active agent."""
 
     @property
     @abstractmethod

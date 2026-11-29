@@ -1,7 +1,7 @@
 """Rule-based reference strategies from the game theory literature."""
 from __future__ import annotations
 
-from enabler import AgentBase, Decision, Observation
+from enabler import ActionCall, AgentBase, Decision, Observation
 
 
 class _CodeStrategy(AgentBase):
@@ -12,7 +12,7 @@ class _CodeStrategy(AgentBase):
 
     def act(self, obs: Observation) -> Decision:
         code = self.choose(obs.data["my_moves"], obs.data["opp_moves"])
-        return Decision(obs.data["labels"][code])
+        return Decision(ActionCall(obs.data["labels"][code]))
 
 
 class AlwaysCooperate(_CodeStrategy):

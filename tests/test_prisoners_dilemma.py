@@ -3,7 +3,7 @@ from pathlib import Path
 
 import yaml
 
-from enabler import run_experiment
+from enabler import ActionCall, run_experiment
 from enabler.storage_builder import JsonlStorage
 from experiments.prisoners_dilemma import hypotheses as H
 from experiments.prisoners_dilemma.analyze import report
@@ -15,19 +15,19 @@ EXP = Path(__file__).parents[1] / "experiments" / "prisoners_dilemma"
 
 def test_payoffs_and_end():
     g = PrisonersDilemma(["a", "b"], rounds=2)
-    r = g.step({"a": "Cooperate", "b": "Defect"})
+    r = g.step({"a": ActionCall("Cooperate"), "b": ActionCall("Defect")})
     assert r.rewards == {"a": 0, "b": 5}
     assert not g.done
-    g.step({"a": "Defect", "b": "Defect"})
+    g.step({"a": ActionCall("Defect"), "b": ActionCall("Defect")})
     assert g.done and g.scores() == {"a": 1, "b": 6}
     assert g.summary()["moves"] == {"a": "CD", "b": "DD"}
 
 
 def test_observation_shows_history_and_hides_length_when_asked():
     g = PrisonersDilemma(["a", "b"], rounds=5, reveal_rounds=False, labels={"C": "A", "D": "B"})
-    g.step({"a": "A", "b": "B"})
+    g.step({"a": ActionCall("A"), "b": ActionCall("B")})
     obs = g.observe("a")
-    assert obs.legal_actions == ["A", "B"]
+    assert [a.name for a in obs.legal_actions] == ["A", "B"]
     assert "Round 1: you A, other B" in obs.text
     assert "of 5" not in obs.text and "5 rounds" not in g.rules("a")
 
@@ -65,12 +65,13 @@ def test_baseline_run_end_to_end_and_resume(tmp_path):
 
 def test_llm_config_runs_with_mock_provider(tmp_path):
     cfg = yaml.safe_load((EXP / "config.yaml").read_text())
-    cfg["agents"]["claude"]["llm"] = {"provider": "mock", "replies": ['{"action": "Cooperate"}']}
+    cfg["agents"]["claude"]["llm"] = {"provider": "mock", "replies": [{"name": "Cooperate"}]}
     cfg["situation"]["params"]["rounds"] = 3
     path = _config(tmp_path, yaml.safe_dump(cfg))
     result = run_experiment(path, SITUATIONS, AGENTS, max_games=2)
     assert result == {"skipped": 0, "ran": 2, "failed": 0}
     steps = JsonlStorage(tmp_path / "results").load_steps()
     d = steps[0]["decisions"]["p0"]
-    assert d["agent"] == "claude" and d["valid"] and d["attempts"][0]["raw"]
-    assert "Legal actions: Cooperate, Defect" in d["prompt"]
+    assert d["agent"] == "claude" and d["valid"]
+    assert d["action"] == {"name": "Cooperate", "args": {}}
+    assert "No rounds played yet" in d["prompt"]

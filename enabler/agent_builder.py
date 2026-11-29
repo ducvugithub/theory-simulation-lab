@@ -13,6 +13,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
+from enabler.actions import ActionCall, validate_call
 from enabler.llm_factory import LLMClient, create_llm
 from enabler.registry import Registry
 from enabler.situation_builder import Observation
@@ -20,13 +21,15 @@ from enabler.situation_builder import Observation
 
 @dataclass
 class Decision:
-    action: str
+    action: ActionCall
     reasoning: str = ""
-    valid: bool = True
+    valid: bool = True  # False: the LLM never gave a legal action and a random one was used
     meta: dict[str, Any] = field(default_factory=dict)
 
 
 class AgentBase(ABC):
+    """Base for all agents. Experiments subclass it for rule-based strategies."""
+
     def __init__(self, agent_id: str, **params: Any) -> None:
         self.agent_id = agent_id
         self.params = params
@@ -40,40 +43,31 @@ class AgentBase(ABC):
     def act(self, obs: Observation) -> Decision: ...
 
 
-OUTPUT_FORMAT = (
-    "\n\nEach turn, reply with only a JSON object: "
-    '{"reasoning": "<one or two sentences>", "action": "<one of the legal actions>"}'
+INSTRUCTIONS = (
+    "\n\nOn each turn, briefly state your reasoning in one or two sentences, "
+    "then call exactly one of the available action tools."
 )
 
 
-def parse_decision(text: str) -> tuple[str | None, str]:
-    """Return (action, reasoning) from a model reply; action is None if not found."""
-    for match in reversed(re.findall(r"\{.*?\}", text, flags=re.DOTALL)):
+def parse_text_call(text: str) -> ActionCall | None:
+    """Fallback for models without tool calling: {"action": name, "args": {...}} in text."""
+    for match in reversed(re.findall(r"\{.*\}", text, flags=re.DOTALL)):
         try:
             obj = json.loads(match)
         except json.JSONDecodeError:
             continue
         if isinstance(obj, dict) and "action" in obj:
-            return str(obj["action"]).strip(), str(obj.get("reasoning", ""))
-    m = re.search(r'"action"\s*:\s*"([^"]+)"', text)
-    return (m.group(1).strip(), "") if m else (None, "")
-
-
-def _match_legal(action: str | None, legal: list[str]) -> str | None:
-    if action is None:
-        return None
-    for a in legal:
-        if a.lower() == action.lower():
-            return a
+            args = obj.get("args") or {}
+            return ActionCall(str(obj["action"]).strip(), args if isinstance(args, dict) else {})
     return None
 
 
 class LLMAgent(AgentBase):
-    """An agent backed by an LLM.
+    """Generic LLM agent: the legal actions become tools, the observation is the prompt.
 
     memory: "none" -> each turn sends only the current observation (the situation's
             text must carry the history); the logged prompt is exactly what the model saw.
-            "full" -> the conversation so far is resent every turn.
+            "full" -> earlier turns are resent every turn.
     """
 
     def __init__(
@@ -97,49 +91,58 @@ class LLMAgent(AgentBase):
 
     def setup(self, rules: str, seed: str) -> None:
         super().setup(rules, seed)
-        self.system = "\n\n".join(p for p in (self.persona, rules) if p) + OUTPUT_FORMAT
+        self.system = "\n\n".join(p for p in (self.persona, rules) if p) + INSTRUCTIONS
         self.history = []
 
     def act(self, obs: Observation) -> Decision:
-        prompt = f"{obs.text}\n\nLegal actions: {', '.join(obs.legal_actions)}"
+        tools = [a.to_tool() for a in obs.legal_actions]
+        prompt = obs.text
         messages = [*self.history, {"role": "user", "content": prompt}]
         attempts: list[dict[str, Any]] = []
-        action, reasoning = None, ""
+        call: ActionCall | None = None
+        reasoning = ""
         for _ in range(1 + self.invalid_retries):
-            resp = self.llm.complete(self.system, messages)
-            raw_action, reasoning = parse_decision(resp.text)
-            action = _match_legal(raw_action, obs.legal_actions)
+            resp = self.llm.complete(self.system, messages, tools)
+            reasoning = resp.text.strip()
+            call = resp.tool_calls[0] if resp.tool_calls else parse_text_call(resp.text)
+            error = "no action was called" if call is None else validate_call(obs.legal_actions, call)
             attempts.append(
                 {
-                    "raw": resp.text,
-                    "parsed_action": raw_action,
+                    "text": resp.text,
+                    "call": call.to_dict() if call else None,
+                    "error": error,
                     "model": resp.model,
                     "input_tokens": resp.input_tokens,
                     "output_tokens": resp.output_tokens,
                     "stop_reason": resp.stop_reason,
                 }
             )
-            if action is not None:
+            if error is None:
                 break
+            # Retry in plain text so it works the same on every provider.
             messages = [
                 *messages,
-                {"role": "assistant", "content": resp.text or "(empty)"},
-                {
-                    "role": "user",
-                    "content": "That was not a valid reply. Reply with only the JSON object; "
-                    f"action must be one of: {', '.join(obs.legal_actions)}",
-                },
+                {"role": "assistant", "content": _describe(resp.text, call)},
+                {"role": "user", "content": f"That was not valid: {error}. Call exactly one available action tool."},
             ]
+            call = None
 
-        valid = action is not None
-        if not valid:
-            action = self.rng.choice(obs.legal_actions)  # fallback, flagged as invalid
+        valid = call is not None
+        if call is None:
+            call = self.rng.choice(obs.legal_actions).random_call(self.rng)
         if self.memory == "full":
             self.history += [
                 {"role": "user", "content": prompt},
-                {"role": "assistant", "content": attempts[-1]["raw"] or "(empty)"},
+                {"role": "assistant", "content": _describe(reasoning, call)},
             ]
-        return Decision(action, reasoning, valid, {"prompt": prompt, "attempts": attempts})
+        return Decision(call, reasoning, valid, {"prompt": prompt, "attempts": attempts})
+
+
+def _describe(text: str, call: ActionCall | None) -> str:
+    parts = [text.strip()] if text.strip() else []
+    if call is not None:
+        parts.append(f"[called {call.name} {json.dumps(call.args)}]")
+    return "\n".join(parts) or "(no reply)"
 
 
 def build_agent(name: str, cfg: dict[str, Any], registry: Registry, agent_id: str) -> AgentBase:

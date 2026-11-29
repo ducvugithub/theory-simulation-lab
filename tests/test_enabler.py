@@ -1,66 +1,117 @@
-from enabler import AgentBase, Observation, Registry, build_agent, create_llm
-from enabler.agent_builder import LLMAgent, parse_decision
+import random
+
+import pytest
+
+from enabler import (
+    ActionBase, ActionCall, AgentBase, Observation, Registry, build_agent, create_llm, validate_call,
+)
+from enabler.agent_builder import LLMAgent, parse_text_call
 from enabler.storage_builder import JsonlStorage
+
+
+class BuildRoad(ActionBase):
+    """An action with an argument whose legal values depend on the state."""
+
+    name = "build_road"
+    description = "Build a road on a free edge."
+
+    def __init__(self, free_edges):
+        self.free_edges = free_edges
+
+    def parameters(self):
+        return {"edge": {"type": "integer", "enum": self.free_edges}}
+
+
+class EndTurn(ActionBase):
+    name = "end_turn"
+    description = "End your turn."
+
+
+def _obs():
+    return Observation("Your turn.", legal_actions=[BuildRoad([3, 7]), EndTurn()])
 
 
 def test_registry_rejects_duplicates_and_lists_known_names():
     r = Registry("thing")
     r.add("a", 1)
-    try:
+    with pytest.raises(ValueError):
         r.add("a", 2)
-        raise AssertionError("expected ValueError")
-    except ValueError:
-        pass
-    try:
+    with pytest.raises(KeyError, match="a"):
         r.get("b")
-        raise AssertionError("expected KeyError")
-    except KeyError as e:
-        assert "a" in str(e)
 
 
-def test_parse_decision_handles_json_and_noise():
-    assert parse_decision('{"reasoning": "x", "action": "Defect"}') == ("Defect", "x")
-    assert parse_decision('Sure!\n{"action": "C"} done')[0] == "C"
-    assert parse_decision("no json here")[0] is None
+def test_action_to_tool_and_validation():
+    tool = BuildRoad([3, 7]).to_tool()
+    assert tool["parameters"]["required"] == ["edge"]
+    assert tool["parameters"]["additionalProperties"] is False
+    legal = _obs().legal_actions
+    assert validate_call(legal, ActionCall("build_road", {"edge": 7})) is None
+    assert "not one of" in validate_call(legal, ActionCall("build_road", {"edge": 5}))
+    assert "missing" in validate_call(legal, ActionCall("build_road", {}))
+    assert "not available" in validate_call(legal, ActionCall("fly", {}))
+    assert validate_call(legal, ActionCall("end_turn")) is None
 
 
-def _obs():
-    return Observation("Round 1.", legal_actions=["Cooperate", "Defect"])
+def test_bad_action_name_rejected():
+    a = EndTurn()
+    a.name = "end turn!"
+    with pytest.raises(ValueError):
+        a.to_tool()
 
 
-def test_llm_agent_valid_reply():
-    agent = LLMAgent("p0", create_llm({"provider": "mock", "replies": ['{"action": "defect"}']}))
+def test_random_call_is_legal():
+    rng = random.Random(0)
+    for _ in range(10):
+        call = BuildRoad([3, 7]).random_call(rng)
+        assert validate_call(_obs().legal_actions, call) is None
+
+
+def test_parse_text_call_fallback():
+    c = parse_text_call('I will build.\n{"action": "build_road", "args": {"edge": 3}}')
+    assert c == ActionCall("build_road", {"edge": 3})
+    assert parse_text_call("no json") is None
+
+
+def _agent(replies, **kw):
+    agent = LLMAgent("p0", create_llm({"provider": "mock", "replies": replies}), **kw)
     agent.setup("rules", seed="s")
-    d = agent.act(_obs())
-    assert d.action == "Defect" and d.valid
-    assert "Legal actions" in d.meta["prompt"]
-    assert "rules" in agent.system
+    return agent
 
 
-def test_llm_agent_retries_then_falls_back_flagged_invalid():
-    llm = create_llm({"provider": "mock", "replies": ["nonsense"]})
-    agent = LLMAgent("p0", llm, invalid_retries=1)
-    agent.setup("rules", seed="s")
-    d = agent.act(_obs())
+def test_llm_agent_tool_call():
+    d = _agent([{"name": "build_road", "args": {"edge": 7}}]).act(_obs())
+    assert d.valid and d.action == ActionCall("build_road", {"edge": 7})
+
+
+def test_llm_agent_text_fallback():
+    d = _agent(['{"action": "end_turn"}']).act(_obs())
+    assert d.valid and d.action.name == "end_turn"
+
+
+def test_llm_agent_retries_after_illegal_call():
+    d = _agent([{"name": "build_road", "args": {"edge": 99}}, {"name": "end_turn"}]).act(_obs())
+    assert d.valid and d.action.name == "end_turn"
+    assert "not one of" in d.meta["attempts"][0]["error"]
+
+
+def test_llm_agent_falls_back_flagged_invalid():
+    d = _agent(["just chatting"], invalid_retries=1).act(_obs())
     assert not d.valid
-    assert d.action in ("Cooperate", "Defect")
+    assert validate_call(_obs().legal_actions, d.action) is None
     assert len(d.meta["attempts"]) == 2
 
 
-def test_llm_agent_retry_recovers():
-    llm = create_llm({"provider": "mock", "replies": ["oops", '{"action": "Cooperate"}']})
-    agent = LLMAgent("p0", llm)
-    agent.setup("rules", seed="s")
-    d = agent.act(_obs())
-    assert d.valid and d.action == "Cooperate"
-
-
 def test_full_memory_keeps_history():
-    agent = LLMAgent("p0", create_llm({"provider": "mock"}), memory="full")
-    agent.setup("rules", seed="s")
-    agent.act(Observation("t1", ["C", "D"]))
-    agent.act(Observation("t2", ["C", "D"]))
-    assert len(agent.history) == 4
+    agent = _agent([{"name": "end_turn"}], memory="full")
+    agent.act(_obs())
+    agent.act(_obs())
+    assert len(agent.history) == 4 and "end_turn" in agent.history[1]["content"]
+
+
+def test_default_mock_calls_first_tool():
+    d = LLMAgent("p0", create_llm({"provider": "mock"}))
+    d.setup("rules", seed="s")
+    assert d.act(_obs()).action == ActionCall("build_road", {"edge": 3})
 
 
 def test_build_agent_llm_and_registry():
