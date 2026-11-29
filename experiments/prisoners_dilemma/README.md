@@ -2,22 +2,29 @@
 
 Do LLM agents play the repeated prisoner's dilemma the way game theory predicts?
 
-- `situation.py`: the game rules. Payoffs, rounds and labels come from the config.
-- `actions.py`: the two moves, one tool each, named by the configured labels.
-- `strategies.py`: reference strategies (tit-for-tat, grim trigger, Pavlov, ...).
-- `registry.py`: names the config can use.
-- `hypotheses.py`: theory predictions and the metrics that test them.
-- `config.yaml`: Claude vs reference strategies (calls the API).
-- `config.baselines.yaml`: reference strategies only (free).
-
-```bash
-python -m experiments.prisoners_dilemma.run --config config.baselines.yaml
-python -m experiments.prisoners_dilemma.analyze --config config.baselines.yaml
-
-python -m experiments.prisoners_dilemma.run --max-games 1   # one paid game first
-python -m experiments.prisoners_dilemma.run                 # the rest; resumes if stopped
-python -m experiments.prisoners_dilemma.analyze
+```
+registry.py            names the configs can use
+run.py                 entry point: run / analyze
+situation/             the rules
+  game.py                PrisonersDilemma: payoffs, rounds, labels come from the config
+  actions.py             Move: one tool per move, named by the configured labels
+agents/
+  strategies.py          reference strategies: tit-for-tat, grim trigger, Pavlov, ...
+analysis/
+  metrics.py             cooperation rate, retaliation rate, ...
+  hypotheses.py          what theory predicts, each tied to a metric
+  report.py              builds summary.md
+configs/
+  llm.yaml               Claude vs reference strategies (paid)
+  baselines.yaml         reference strategies only (free)
+results/<name>/          steps.jsonl, games.jsonl, config.json, summary.md
 ```
 
-Results land in `results/<name>/`: `steps.jsonl` (every prompt and reply),
-`games.jsonl` (one line per game), `config.json` and `summary.md`.
+```bash
+python -m experiments.prisoners_dilemma.run run --config baselines.yaml
+python -m experiments.prisoners_dilemma.run analyze --config baselines.yaml
+
+python -m experiments.prisoners_dilemma.run run --max-games 1    # one paid game first
+python -m experiments.prisoners_dilemma.run run                  # the rest; resumes if stopped
+python -m experiments.prisoners_dilemma.run analyze
+```

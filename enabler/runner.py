@@ -121,10 +121,13 @@ def run_experiment(
     situations: Registry,
     agents_registry: Registry,
     max_games: int | None = None,
+    base_dir: str | Path | None = None,
 ) -> dict[str, int]:
+    """Run every unfinished game. Relative storage paths resolve against `base_dir`
+    (default: the config file's folder)."""
     config_path = Path(config_path)
     cfg = load_config(config_path)
-    storage = build_storage(cfg["storage"], base_dir=config_path.parent)
+    storage = build_storage(cfg["storage"], base_dir=base_dir or config_path.parent)
     h = storage.write_config(cfg)
     done = storage.completed_games()
     todo = [g for g in plan_games(cfg) if g.game_id not in done]

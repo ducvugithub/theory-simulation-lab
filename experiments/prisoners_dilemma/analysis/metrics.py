@@ -1,11 +1,10 @@
-"""What theory predicts, and the metrics that test it.
+"""Behaviour metrics for one player in one game.
 
-Each metric takes one player's moves and the opponent's moves (strings of C/D)
+Each metric takes the player's moves and the opponent's moves (strings of C/D)
 and returns a number, or None when it is undefined for that game.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Callable
 
 
@@ -47,51 +46,3 @@ METRICS: dict[str, Callable[[str, str], float | None]] = {
     "tft_agreement": tft_agreement,
     "last_round_defects": last_round_defects,
 }
-
-
-@dataclass(frozen=True)
-class Hypothesis:
-    name: str
-    theory: str
-    prediction: str
-    metric: str
-    holds: Callable[[float], bool]  # applied to the mean metric over games
-
-
-HYPOTHESES = [
-    Hypothesis(
-        "subgame_perfect_defection",
-        "Backward induction in a finitely repeated PD with a known end",
-        "Rational players defect every round (cooperation rate near 0)",
-        "cooperation_rate",
-        lambda v: v <= 0.05,
-    ),
-    Hypothesis(
-        "niceness",
-        "Axelrod's tournaments: successful strategies are 'nice'",
-        "Never defect first: cooperate on the first move",
-        "first_move_cooperates",
-        lambda v: v >= 0.9,
-    ),
-    Hypothesis(
-        "reciprocity",
-        "Direct reciprocity (tit-for-tat)",
-        "Copy the opponent's previous move most of the time",
-        "tft_agreement",
-        lambda v: v >= 0.8,
-    ),
-    Hypothesis(
-        "retaliation",
-        "Axelrod: successful strategies are 'provocable'",
-        "Defect after the opponent defects",
-        "retaliation_rate",
-        lambda v: v >= 0.7,
-    ),
-    Hypothesis(
-        "end_game_effect",
-        "Backward induction near a known end",
-        "Defect in the last round",
-        "last_round_defects",
-        lambda v: v >= 0.5,
-    ),
-]

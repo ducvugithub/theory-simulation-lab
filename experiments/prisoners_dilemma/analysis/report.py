@@ -1,21 +1,12 @@
-"""Compute metrics per agent and check them against the hypotheses.
-
-  python -m experiments.prisoners_dilemma.analyze [--config config.yaml]
-
-Prints a markdown report and writes it to <storage path>/summary.md.
-"""
+"""Build the markdown report: metrics per matchup, hypotheses per agent, LLM reply validity."""
 from __future__ import annotations
 
-import argparse
 from collections import defaultdict
-from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from enabler import build_storage, load_config
-from experiments.prisoners_dilemma.hypotheses import HYPOTHESES, METRICS
-
-HERE = Path(__file__).parent
+from experiments.prisoners_dilemma.analysis.hypotheses import HYPOTHESES
+from experiments.prisoners_dilemma.analysis.metrics import METRICS
 
 
 def player_rows(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -87,18 +78,3 @@ def report(cfg: dict[str, Any], games: list[dict[str, Any]], steps: list[dict[st
         out += ["", "## LLM reply validity", "", "| agent | invalid | decisions |", "|---|---|---|"]
         out += [f"| {a} | {i} | {n} |" for a, (i, n) in sorted(invalid.items())]
     return "\n".join(out) + "\n"
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="config.yaml")
-    args = parser.parse_args()
-    cfg = load_config(HERE / args.config)
-    storage = build_storage(cfg["storage"], base_dir=HERE)
-    text = report(cfg, storage.load_games(), storage.load_steps())
-    (storage.path / "summary.md").write_text(text, encoding="utf-8")
-    print(text)
-
-
-if __name__ == "__main__":
-    main()

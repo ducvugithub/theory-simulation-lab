@@ -4,10 +4,10 @@ import yaml
 
 from enabler import ActionCall, run_experiment
 from enabler.storage import JsonlStorage
-from experiments.prisoners_dilemma import hypotheses as H
-from experiments.prisoners_dilemma.analyze import report
+from experiments.prisoners_dilemma.analysis import metrics as H
+from experiments.prisoners_dilemma.analysis.report import report
 from experiments.prisoners_dilemma.registry import AGENTS, SITUATIONS
-from experiments.prisoners_dilemma.situation import PrisonersDilemma
+from experiments.prisoners_dilemma.situation.game import PrisonersDilemma
 
 EXP = Path(__file__).parents[1] / "experiments" / "prisoners_dilemma"
 
@@ -47,7 +47,7 @@ def _config(tmp_path, cfg_text):
 
 
 def test_baseline_run_end_to_end_and_resume(tmp_path):
-    path = _config(tmp_path, (EXP / "config.baselines.yaml").read_text())
+    path = _config(tmp_path, (EXP / "configs" / "baselines.yaml").read_text())
     first = run_experiment(path, SITUATIONS, AGENTS)
     assert first["failed"] == 0 and first["ran"] == 18
     again = run_experiment(path, SITUATIONS, AGENTS)
@@ -63,7 +63,7 @@ def test_baseline_run_end_to_end_and_resume(tmp_path):
 
 
 def test_llm_config_runs_with_mock_provider(tmp_path):
-    cfg = yaml.safe_load((EXP / "config.yaml").read_text())
+    cfg = yaml.safe_load((EXP / "configs" / "llm.yaml").read_text())
     cfg["agents"]["claude"]["llm"] = {"provider": "mock", "replies": [{"name": "Cooperate"}]}
     cfg["situation"]["params"]["rounds"] = 3
     path = _config(tmp_path, yaml.safe_dump(cfg))

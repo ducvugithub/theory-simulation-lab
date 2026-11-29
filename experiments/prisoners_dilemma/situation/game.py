@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any
 
 from enabler import ActionCall, Observation, SituationBase, StepResult
-from experiments.prisoners_dilemma.actions import Move
+from experiments.prisoners_dilemma.situation.actions import Move
 
 DEFAULT_PAYOFFS = {"CC": [3, 3], "CD": [0, 5], "DC": [5, 0], "DD": [1, 1]}
 DEFAULT_LABELS = {"C": "Cooperate", "D": "Defect"}

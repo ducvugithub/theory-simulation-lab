@@ -44,8 +44,10 @@ experiments/
 tests/
 ```
 
-An experiment folder holds its own rules (`situation.py`), actions (`actions.py`),
-rule-based agents (`strategies.py`), registry, hypotheses, configs, analysis and results.
+Every experiment folder has the same shape, mirroring the enabler:
+`situation/` (rules and actions), `agents/` (rule-based players), `analysis/`
+(metrics, hypotheses, report), `configs/`, `results/`, plus `registry.py` and a `run.py`
+entry point.
 LLM agents need no code: the generic `LLMAgent` is configured in YAML.
 
 Each turn, the situation says who acts and gives each of them an observation: the state

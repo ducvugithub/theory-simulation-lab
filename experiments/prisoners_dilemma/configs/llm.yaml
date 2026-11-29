@@ -1,5 +1,5 @@
 # Iterated prisoner's dilemma: LLM agents vs reference strategies.
-# Costs money: calls the Claude API. Dry-run first with --max-games 1.
+# Costs money: calls the Claude API. Try one game first: run --max-games 1.
 name: ipd_llm_baseline
 
 situation:
