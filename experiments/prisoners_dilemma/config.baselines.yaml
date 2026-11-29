@@ -1,0 +1,26 @@
+# Reference strategies only: free, no API calls. Checks the pipeline end to end.
+name: ipd_baselines
+
+situation:
+  type: prisoners_dilemma
+  params: {rounds: 20, reveal_rounds: true}
+
+agents:
+  tit_for_tat: {type: tit_for_tat}
+  always_defect: {type: always_defect}
+  always_cooperate: {type: always_cooperate}
+  grim_trigger: {type: grim_trigger}
+  pavlov: {type: pavlov}
+  random: {type: random, p: 0.5}
+
+matchups:
+  - [tit_for_tat, always_defect]
+  - [tit_for_tat, always_cooperate]
+  - [tit_for_tat, random]
+  - [grim_trigger, random]
+  - [pavlov, random]
+  - [always_defect, always_cooperate]
+
+seeds: [0, 1, 2]
+
+storage: {type: jsonl, path: results/ipd_baselines}

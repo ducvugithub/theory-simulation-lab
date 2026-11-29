@@ -15,3 +15,33 @@ Each experiment follows one loop:
 - Board and strategy games, played through existing engines (OpenSpiel, PettingZoo).
 
 More theory areas will follow.
+
+## Structure
+
+```
+enabler/                  reusable building blocks (no theory-specific code)
+  llm_factory.py          one interface to Claude, OpenAI-compatible servers (vLLM, Ollama, Qwen), mock
+  agent_builder.py        AgentBase, LLMAgent, build_agent from config
+  situation_builder.py    SituationBase (rules as code), build_situation from config
+  storage_builder.py      append-only JSONL, resumable
+  runner.py               runs matchups x seeds x repeats, skips finished games
+  registry.py             name -> class lookup; each experiment has its own
+experiments/
+  prisoners_dilemma/      first experiment: see its README
+tests/
+```
+
+An experiment folder holds its own rules (`situation.py`), agents (`strategies.py`),
+registry, hypotheses, configs, analysis and results. Experiments import from `enabler`,
+never the other way round.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev,anthropic,openai]"
+.venv/bin/pytest
+```
+
+Claude needs `ANTHROPIC_API_KEY` (or an `ant auth login` profile). OpenAI-compatible
+servers read `OPENAI_API_KEY` or the variable named by `api_key_env`.
