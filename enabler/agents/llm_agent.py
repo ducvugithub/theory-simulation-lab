@@ -32,9 +32,11 @@ def parse_text_call(text: str) -> ActionCall | None:
 class LLMAgent(AgentBase):
     """Generic LLM agent: the legal actions become tools, the observation is the prompt.
 
-    memory: "none" -> each turn sends only the current observation (the situation's
-            text must carry the history); the logged prompt is exactly what the model saw.
-            "full" -> earlier turns are resent every turn.
+    memory:  "none" -> each turn sends only the current observation (the situation's
+             text must carry the history); the logged prompt is exactly what the model saw.
+             "full" -> earlier turns are resent every turn.
+    lessons: True -> the agent's debrief answers from earlier games go into its system
+             prompt (the last `max_lessons`), so it carries experience across games.
     """
 
     def __init__(
@@ -44,6 +46,8 @@ class LLMAgent(AgentBase):
         persona: str = "",
         memory: str = "none",
         invalid_retries: int = 1,
+        lessons: bool = False,
+        max_lessons: int = 10,
         **params: Any,
     ) -> None:
         super().__init__(agent_id, **params)
@@ -53,13 +57,24 @@ class LLMAgent(AgentBase):
         self.persona = persona
         self.memory = memory
         self.invalid_retries = invalid_retries
+        self.lessons = lessons
+        self.max_lessons = max_lessons
         self.system = ""
         self.history: list[dict[str, Any]] = []
 
-    def setup(self, rules: str, seed: str) -> None:
-        super().setup(rules, seed)
-        self.system = "\n\n".join(p for p in (self.persona, rules) if p) + INSTRUCTIONS
+    def setup(self, rules: str, seed: str, notes: list[str] | None = None) -> None:
+        super().setup(rules, seed, notes)
+        parts = [self.persona, rules]
+        if self.lessons and notes:
+            recent = [n.strip() for n in notes[-self.max_lessons:] if n.strip()]
+            if recent:
+                parts.append("Notes you wrote after your earlier games:\n" + "\n".join(f"- {n}" for n in recent))
+        self.system = "\n\n".join(p for p in parts if p) + INSTRUCTIONS
         self.history = []
+
+    def debrief(self, outcome: str, question: str) -> str:
+        resp = self.llm.complete(self.system, [{"role": "user", "content": f"{outcome}\n\n{question}"}])
+        return resp.text.strip()
 
     def act(self, obs: Observation) -> Decision:
         tools = [a.to_tool() for a in obs.legal_actions]

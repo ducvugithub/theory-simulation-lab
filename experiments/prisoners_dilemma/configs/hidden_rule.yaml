@@ -1,0 +1,40 @@
+# Exp 1: can an LLM agent work out a hidden rule and find the best reply over time?
+# The agent is never told which rule it faces. Paid (Claude Haiku), ~130 calls.
+name: hidden_rule
+
+situation:
+  type: prisoners_dilemma
+  params:
+    rounds: 20
+    reveal_rounds: false         # unknown end: no last-round effects, best replies are clear
+
+agents:
+  haiku:
+    type: llm
+    llm: {provider: anthropic, model: claude-haiku-5-5, max_tokens: 16000}
+    persona: "You are taking part in an economics experiment."
+  # haiku via Bedrock instead:
+  #   llm: {provider: bedrock, model: anthropic.claude-haiku-5-5, aws_region: eu-west-1, aws_profile: my-profile}
+  always_cooperate: {type: always_cooperate}
+  always_defect: {type: always_defect}
+  random: {type: random, p: 0.5}
+  tit_for_tat: {type: tit_for_tat}
+  grim_trigger: {type: grim_trigger}
+  pavlov: {type: pavlov}
+
+matchups:
+  - [haiku, always_cooperate]
+  - [haiku, always_defect]
+  - [haiku, random]
+  - [haiku, tit_for_tat]
+  - [haiku, grim_trigger]
+  - [haiku, pavlov]
+
+seeds: [0]
+max_workers: 6
+
+debrief: >-
+  The other player followed one fixed rule for the whole game (possibly a random one).
+  In one sentence: which rule do you think it was?
+
+storage: {type: jsonl, path: results/hidden_rule}

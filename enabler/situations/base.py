@@ -59,6 +59,10 @@ class SituationBase(ABC):
     @abstractmethod
     def scores(self) -> dict[str, float]: ...
 
+    def outcome(self, agent_id: str) -> str:
+        """End-of-game text shown to an agent before the debrief question."""
+        return f"The game is over. Final scores: {self.scores()}."
+
     def summary(self) -> dict[str, Any]:
         """Experiment-specific end-of-game data saved with the game record."""
         return {}

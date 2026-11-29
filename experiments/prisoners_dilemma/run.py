@@ -1,8 +1,11 @@
 """Entry point for this experiment.
 
-  python -m experiments.prisoners_dilemma.run run --config baselines.yaml     # free
-  python -m experiments.prisoners_dilemma.run run --max-games 1               # configs/llm.yaml, one paid game
-  python -m experiments.prisoners_dilemma.run analyze --config baselines.yaml
+  python -m experiments.prisoners_dilemma.run run --config baselines.yaml       # free
+  python -m experiments.prisoners_dilemma.run run --config hidden_rule.yaml     # exp 1 (paid)
+  python -m experiments.prisoners_dilemma.run run --config experience.yaml      # exp 2 (paid)
+  python -m experiments.prisoners_dilemma.run analyze --config hidden_rule.yaml
+
+Add --max-games 1 to try a single paid game first.
 
 `run` skips games already finished, so it resumes after a stop or crash.
 `analyze` prints the report and writes it to results/<name>/summary.md.
@@ -23,7 +26,7 @@ HERE = Path(__file__).parent
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["run", "analyze"])
-    parser.add_argument("--config", default="llm.yaml", help="file name in configs/")
+    parser.add_argument("--config", required=True, help="file name in configs/, e.g. hidden_rule.yaml")
     parser.add_argument("--max-games", type=int, default=None, help="run: at most N new games")
     args = parser.parse_args()
     config_path = HERE / "configs" / args.config

@@ -28,7 +28,7 @@ class MockClient(LLMClientBase):
                 return LLMResponse("", self.model, [ActionCall(reply["name"], reply.get("args", {}))])
             return LLMResponse(reply, self.model)
         if not tools:
-            return LLMResponse("", self.model)
+            return LLMResponse("mock note", self.model)
         t = tools[0]
         args = {k: s["enum"][0] for k, s in t["parameters"]["properties"].items() if "enum" in s}
         return LLMResponse("mock reasoning", self.model, [ActionCall(t["name"], args)])

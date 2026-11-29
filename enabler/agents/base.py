@@ -29,9 +29,16 @@ class AgentBase(ABC):
         self.params = params
         self.rng = random.Random()
 
-    def setup(self, rules: str, seed: str) -> None:
-        """Called once per game, before the first action."""
+    def setup(self, rules: str, seed: str, notes: list[str] | None = None) -> None:
+        """Called once per game, before the first action.
+
+        `notes`: this agent's debrief answers from earlier games, oldest first.
+        """
         self.rng = random.Random(seed)
 
     @abstractmethod
     def act(self, obs: Observation) -> Decision: ...
+
+    def debrief(self, outcome: str, question: str) -> str | None:
+        """Answer a question after the game. Rule-based agents have nothing to say."""
+        return None

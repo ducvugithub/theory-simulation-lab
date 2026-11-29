@@ -1,12 +1,21 @@
-"""Runs an experiment config: every matchup x seed x repeat, skipping finished games.
+"""Runs an experiment config: every phase x matchup x seed x repeat, skipping finished games.
 
-Config keys used here: situation, agents, matchups, seeds, repeats, storage,
-max_workers, max_steps.
+Config keys used here:
+  situation, agents, storage        what to build (see the builders)
+  matchups, seeds, repeats          the games; or `phases` (below) instead of matchups
+  phases                            [{name, matchups, seeds?}], run in order; later phases
+                                    can use what agents learned in earlier ones
+  debrief                           question asked to each LLM agent after every game; the
+                                    answer is saved, and agents with `lessons: true` read
+                                    their earlier answers in later games
+  max_workers, max_steps            parallel games (agents with lessons run one game at a
+                                    time, since each game reads the previous one's notes)
 """
 from __future__ import annotations
 
 import logging
 import uuid
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -26,6 +35,7 @@ logger = logging.getLogger("enabler.runner")
 @dataclass(frozen=True)
 class GameSpec:
     game_id: str
+    phase: str
     matchup: tuple[str, ...]
     seed: int
     repeat: int
@@ -36,14 +46,29 @@ def load_config(path: str | Path) -> dict[str, Any]:
         return yaml.safe_load(fh)
 
 
-def plan_games(cfg: dict[str, Any]) -> list[GameSpec]:
+def phases_of(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """The config's phases; a config with plain `matchups` is one phase called 'main'."""
+    return cfg.get("phases") or [{"name": "main", "matchups": cfg["matchups"]}]
+
+
+def plan_games(cfg: dict[str, Any], phase: dict[str, Any]) -> list[GameSpec]:
+    prefix = f"{phase['name']}|" if "phases" in cfg else ""
     games = []
-    for matchup in cfg["matchups"]:
-        for seed in cfg.get("seeds", [0]):
+    for matchup in phase["matchups"]:
+        for seed in phase.get("seeds", cfg.get("seeds", [0])):
             for rep in range(cfg.get("repeats", 1)):
-                gid = f"{'-vs-'.join(matchup)}|seed={seed}|rep={rep}"
-                games.append(GameSpec(gid, tuple(matchup), seed, rep))
+                gid = f"{prefix}{'-vs-'.join(matchup)}|seed={seed}|rep={rep}"
+                games.append(GameSpec(gid, phase["name"], tuple(matchup), seed, rep))
     return games
+
+
+def notes_by_agent(storage: JsonlStorage) -> dict[str, list[str]]:
+    """Each agent's debrief answers from finished games, oldest first."""
+    notes: dict[str, list[str]] = defaultdict(list)
+    for g in sorted(storage.load_games(), key=lambda g: g["finished_at"]):
+        for aid, text in g.get("debriefs", {}).items():
+            notes[g["agents"][aid]].append(text)
+    return notes
 
 
 def play_game(
@@ -59,8 +84,9 @@ def play_game(
     situation = build_situation(situations, cfg["situation"], agent_ids)
     situation.reset(spec.seed)
     agents = {aid: build_agent(n, cfg["agents"][n], agents_registry, aid) for aid, n in names.items()}
+    notes = notes_by_agent(storage)
     for aid, agent in agents.items():
-        agent.setup(situation.rules(aid), seed=f"{spec.seed}-{spec.repeat}-{aid}")
+        agent.setup(situation.rules(aid), seed=f"{spec.seed}-{spec.repeat}-{aid}", notes=notes.get(names[aid], []))
 
     run_uid = uuid.uuid4().hex
     max_steps = cfg.get("max_steps", 10_000)
@@ -98,10 +124,18 @@ def play_game(
         )
         t += 1
 
+    debriefs = {}
+    if cfg.get("debrief"):
+        for aid, agent in agents.items():
+            answer = agent.debrief(situation.outcome(aid), cfg["debrief"])
+            if answer is not None:
+                debriefs[aid] = answer
+
     record = {
         "game_id": spec.game_id,
         "run_uid": run_uid,
         "config_hash": config_hash,
+        "phase": spec.phase,
         "matchup": list(spec.matchup),
         "agents": names,
         "seed": spec.seed,
@@ -109,11 +143,17 @@ def play_game(
         "steps": t,
         "scores": situation.scores(),
         "summary": situation.summary(),
+        "debriefs": debriefs,
         "system_prompts": {aid: a.system for aid, a in agents.items() if isinstance(a, LLMAgent)},
         "finished_at": datetime.now(timezone.utc).isoformat(),
     }
     storage.write_game(record)
     return record
+
+
+def _uses_lessons(cfg: dict[str, Any], games: list[GameSpec]) -> bool:
+    names = {n for g in games for n in g.matchup}
+    return any(cfg["agents"][n].get("lessons") for n in names)
 
 
 def run_experiment(
@@ -123,28 +163,36 @@ def run_experiment(
     max_games: int | None = None,
     base_dir: str | Path | None = None,
 ) -> dict[str, int]:
-    """Run every unfinished game. Relative storage paths resolve against `base_dir`
-    (default: the config file's folder)."""
+    """Run every unfinished game, phase by phase. Relative storage paths resolve
+    against `base_dir` (default: the config file's folder)."""
     config_path = Path(config_path)
     cfg = load_config(config_path)
     storage = build_storage(cfg["storage"], base_dir=base_dir or config_path.parent)
     h = storage.write_config(cfg)
     done = storage.completed_games()
-    todo = [g for g in plan_games(cfg) if g.game_id not in done]
-    if max_games is not None:
-        todo = todo[:max_games]
-    logger.info("%d games already done, %d to run -> %s", len(done), len(todo), storage.path)
-
+    budget = max_games
     ok = failed = 0
-    with ThreadPoolExecutor(max_workers=cfg.get("max_workers", 4)) as pool:
-        futures = {pool.submit(play_game, g, cfg, situations, agents_registry, storage, h): g for g in todo}
-        for fut in as_completed(futures):
-            spec = futures[fut]
-            try:
-                rec = fut.result()
-                ok += 1
-                logger.info("done %s scores=%s", spec.game_id, rec["scores"])
-            except Exception:
-                failed += 1
-                logger.exception("failed %s (rerun to retry)", spec.game_id)
+
+    for phase in phases_of(cfg):
+        todo = [g for g in plan_games(cfg, phase) if g.game_id not in done]
+        if budget is not None:
+            todo, budget = todo[:budget], budget - min(budget, len(todo))
+        if not todo:
+            continue
+        workers = 1 if _uses_lessons(cfg, todo) else cfg.get("max_workers", 4)
+        logger.info("phase '%s': %d games to run (%d at a time) -> %s", phase["name"], len(todo), workers, storage.path)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(play_game, g, cfg, situations, agents_registry, storage, h): g for g in todo}
+            for fut in as_completed(futures):
+                spec = futures[fut]
+                try:
+                    rec = fut.result()
+                    ok += 1
+                    logger.info("done %s scores=%s", spec.game_id, rec["scores"])
+                except Exception:
+                    failed += 1
+                    logger.exception("failed %s (rerun to retry)", spec.game_id)
+        if failed:
+            logger.warning("stopping before later phases: %d games failed (rerun to retry)", failed)
+            break
     return {"skipped": len(done), "ran": ok, "failed": failed}

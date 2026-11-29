@@ -65,11 +65,9 @@ class PrisonersDilemma(SituationBase):
             f"{length}\nYour goal is to get as many points as possible in total."
         )
 
-    def observe(self, agent_id: str) -> Observation:
+    def _history(self, agent_id: str) -> str:
         opp = self._opponent(agent_id)
         mine, theirs = self.moves[agent_id], self.moves[opp]
-        n = len(mine) + 1
-        header = f"Round {n} of {self.rounds}." if self.reveal_rounds else f"Round {n}."
         if mine:
             lines = [
                 f"Round {i + 1}: you {self.labels[m]}, other {self.labels[o]}"
@@ -78,10 +76,14 @@ class PrisonersDilemma(SituationBase):
             history = "History:\n" + "\n".join(lines)
         else:
             history = "No rounds played yet."
-        text = (
-            f"{header}\n{history}\n"
-            f"Your total: {self.totals[agent_id]:g}. Other player's total: {self.totals[opp]:g}."
-        )
+        return f"{history}\nYour total: {self.totals[agent_id]:g}. Other player's total: {self.totals[opp]:g}."
+
+    def observe(self, agent_id: str) -> Observation:
+        opp = self._opponent(agent_id)
+        mine, theirs = self.moves[agent_id], self.moves[opp]
+        n = len(mine) + 1
+        header = f"Round {n} of {self.rounds}." if self.reveal_rounds else f"Round {n}."
+        text = f"{header}\n{self._history(agent_id)}"
         return Observation(
             text=text,
             legal_actions=[Move("C", self.labels["C"]), Move("D", self.labels["D"])],
@@ -97,6 +99,9 @@ class PrisonersDilemma(SituationBase):
         self.totals[a] += ra
         self.totals[b] += rb
         return StepResult(rewards={a: ra, b: rb}, info={"moves": {a: ca, b: cb}})
+
+    def outcome(self, agent_id: str) -> str:
+        return f"The game is over after {len(self.moves[agent_id])} rounds.\n{self._history(agent_id)}"
 
     @property
     def done(self) -> bool:

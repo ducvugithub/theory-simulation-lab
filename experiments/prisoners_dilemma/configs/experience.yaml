@@ -1,0 +1,55 @@
+# Exp 2: do agents play each other differently after gaining experience?
+# Phase 'learn': two veterans each play every rule and write a lesson after each game.
+# Phase 'play': the veterans play each other with their lessons in mind; two rookies
+# (same model, no lessons) play each other as the control. Paid (Claude Haiku), ~490 calls.
+name: experience
+
+situation:
+  type: prisoners_dilemma
+  params:
+    rounds: 20
+    reveal_rounds: false
+
+_haiku: &haiku {provider: anthropic, model: claude-haiku-5-5, max_tokens: 16000}
+_persona: &persona "You are taking part in an economics experiment."
+
+agents:
+  veteran_a: {type: llm, llm: *haiku, persona: *persona, lessons: true}
+  veteran_b: {type: llm, llm: *haiku, persona: *persona, lessons: true}
+  rookie_a: {type: llm, llm: *haiku, persona: *persona}
+  rookie_b: {type: llm, llm: *haiku, persona: *persona}
+  always_cooperate: {type: always_cooperate}
+  always_defect: {type: always_defect}
+  random: {type: random, p: 0.5}
+  tit_for_tat: {type: tit_for_tat}
+  grim_trigger: {type: grim_trigger}
+  pavlov: {type: pavlov}
+
+phases:
+  - name: learn
+    matchups:
+      - [veteran_a, always_cooperate]
+      - [veteran_a, always_defect]
+      - [veteran_a, random]
+      - [veteran_a, tit_for_tat]
+      - [veteran_a, grim_trigger]
+      - [veteran_a, pavlov]
+      - [veteran_b, always_cooperate]
+      - [veteran_b, always_defect]
+      - [veteran_b, random]
+      - [veteran_b, tit_for_tat]
+      - [veteran_b, grim_trigger]
+      - [veteran_b, pavlov]
+  - name: play
+    seeds: [0, 1, 2]
+    matchups:
+      - [veteran_a, veteran_b]
+      - [rookie_a, rookie_b]
+
+seeds: [0]
+
+debrief: >-
+  In one or two sentences, write advice to yourself for future games of this kind
+  against players you don't know: what did you learn?
+
+storage: {type: jsonl, path: results/experience}

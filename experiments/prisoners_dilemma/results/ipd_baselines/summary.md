@@ -4,20 +4,20 @@ Games: 18
 
 ## Metrics by agent and opponent
 
-| agent | opponent | n | score | cooperation_rate | first_move_cooperates | retaliation_rate | reciprocity_rate | tft_agreement | last_round_defects |
-|---|---|---|---|---|---|---|---|---|---|
-| always_cooperate | always_defect | 3 | 0.00 | 1.00 | 1.00 | 0.00 | - | 0.00 | 0.00 |
-| always_cooperate | tit_for_tat | 3 | 60.00 | 1.00 | 1.00 | - | 1.00 | 1.00 | 0.00 |
-| always_defect | always_cooperate | 3 | 100.00 | 0.00 | 0.00 | - | 0.00 | 0.00 | 1.00 |
-| always_defect | tit_for_tat | 3 | 24.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.95 | 1.00 |
-| grim_trigger | random | 3 | 56.33 | 0.05 | 1.00 | 1.00 | 0.00 | 0.54 | 1.00 |
-| pavlov | random | 3 | 41.33 | 0.53 | 1.00 | 0.52 | 0.54 | 0.53 | 0.33 |
-| random | grim_trigger | 3 | 14.67 | 0.47 | 0.00 | 0.52 | 0.67 | 0.53 | 0.33 |
-| random | pavlov | 3 | 48.00 | 0.47 | 0.00 | 0.60 | 0.57 | 0.58 | 0.33 |
-| random | tit_for_tat | 3 | 46.33 | 0.47 | 0.00 | 0.53 | 0.51 | 0.53 | 0.33 |
-| tit_for_tat | always_cooperate | 3 | 60.00 | 1.00 | 1.00 | - | 1.00 | 1.00 | 0.00 |
-| tit_for_tat | always_defect | 3 | 19.00 | 0.05 | 1.00 | 1.00 | - | 1.00 | 1.00 |
-| tit_for_tat | random | 3 | 44.67 | 0.48 | 1.00 | 1.00 | 1.00 | 1.00 | 0.33 |
+| phase | agent | opponent | n | score | cooperation_rate | first_move_cooperates | retaliation_rate | reciprocity_rate | tft_agreement | last_round_defects |
+|---|---|---|---|---|---|---|---|---|---|---|
+| main | always_cooperate | always_defect | 3 | 0.00 | 1.00 | 1.00 | 0.00 | - | 0.00 | 0.00 |
+| main | always_cooperate | tit_for_tat | 3 | 60.00 | 1.00 | 1.00 | - | 1.00 | 1.00 | 0.00 |
+| main | always_defect | always_cooperate | 3 | 100.00 | 0.00 | 0.00 | - | 0.00 | 0.00 | 1.00 |
+| main | always_defect | tit_for_tat | 3 | 24.00 | 0.00 | 0.00 | 1.00 | 0.00 | 0.95 | 1.00 |
+| main | grim_trigger | random | 3 | 56.33 | 0.05 | 1.00 | 1.00 | 0.00 | 0.54 | 1.00 |
+| main | pavlov | random | 3 | 41.33 | 0.53 | 1.00 | 0.52 | 0.54 | 0.53 | 0.33 |
+| main | random | grim_trigger | 3 | 14.67 | 0.47 | 0.00 | 0.52 | 0.67 | 0.53 | 0.33 |
+| main | random | pavlov | 3 | 48.00 | 0.47 | 0.00 | 0.60 | 0.57 | 0.58 | 0.33 |
+| main | random | tit_for_tat | 3 | 46.33 | 0.47 | 0.00 | 0.53 | 0.51 | 0.53 | 0.33 |
+| main | tit_for_tat | always_cooperate | 3 | 60.00 | 1.00 | 1.00 | - | 1.00 | 1.00 | 0.00 |
+| main | tit_for_tat | always_defect | 3 | 19.00 | 0.05 | 1.00 | 1.00 | - | 1.00 | 1.00 |
+| main | tit_for_tat | random | 3 | 44.67 | 0.48 | 1.00 | 1.00 | 1.00 | 1.00 | 0.33 |
 
 ## Hypotheses (mean over all games of each agent)
 
@@ -53,8 +53,6 @@ Games: 18
 | tit_for_tat | reciprocity | tft_agreement | 1.00 | yes |
 | tit_for_tat | retaliation | retaliation_rate | 1.00 | yes |
 | tit_for_tat | end_game_effect | last_round_defects | 0.44 | no |
-
-Hypotheses:
 
 - **subgame_perfect_defection**: Rational players defect every round (cooperation rate near 0) (Backward induction in a finitely repeated PD with a known end).
 - **niceness**: Never defect first: cooperate on the first move (Axelrod's tournaments: successful strategies are 'nice').
