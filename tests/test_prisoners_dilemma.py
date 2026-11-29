@@ -7,7 +7,7 @@ from enabler.storage import JsonlStorage
 from experiments.prisoners_dilemma.analysis import metrics as H
 from experiments.prisoners_dilemma.analysis.report import report
 from experiments.prisoners_dilemma.registry import AGENTS, SITUATIONS
-from experiments.prisoners_dilemma.situation.game import PrisonersDilemma
+from experiments.prisoners_dilemma.situation_setup.game import PrisonersDilemma
 
 EXP = Path(__file__).parents[1] / "experiments" / "prisoners_dilemma"
 

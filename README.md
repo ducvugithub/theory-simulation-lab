@@ -45,9 +45,9 @@ tests/
 ```
 
 Every experiment folder has the same shape, mirroring the enabler:
-`situation/` (rules and actions), `agents/` (rule-based players), `analysis/`
-(metrics, hypotheses, report), `configs/`, `results/`, plus `registry.py` and a `run.py`
-entry point.
+`situation_setup/` (game rules, actions, rule-based players), `analysis/`
+(metrics, hypotheses, report), `configs/` (one file per experiment), `results/`,
+plus `registry.py` and a `run.py` entry point.
 LLM agents need no code: the generic `LLMAgent` is configured in YAML.
 
 Each turn, the situation says who acts and gives each of them an observation: the state
