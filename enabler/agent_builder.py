@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from enabler.actions import ActionCall, validate_call
-from enabler.llm_factory import LLMClient, create_llm
+from enabler.llm_factory import LLMClientBase, create_llm
 from enabler.registry import Registry
 from enabler.situation_builder import Observation
 
@@ -73,7 +73,7 @@ class LLMAgent(AgentBase):
     def __init__(
         self,
         agent_id: str,
-        llm: LLMClient,
+        llm: LLMClientBase,
         persona: str = "",
         memory: str = "none",
         invalid_retries: int = 1,

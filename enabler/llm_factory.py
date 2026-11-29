@@ -1,8 +1,9 @@
 """One interface to every model provider.
 
-Providers: `anthropic` (Claude), `openai_compat` (OpenAI and any OpenAI-compatible
-server: vLLM, Ollama, local Qwen), `mock` (fixed replies, for dry runs and tests).
-Add more with `@register_provider("name")`.
+Providers: `anthropic` (Claude API), `bedrock` (Claude on Amazon Bedrock),
+`openai_compat` (OpenAI and any OpenAI-compatible server: vLLM, Ollama, local Qwen),
+`mock` (fixed replies, for dry runs and tests).
+Add more: subclass `LLMClientBase` and decorate with `@register_provider("name")`.
 
 `complete(system, messages, tools)` takes provider-neutral tools from
 `ActionBase.to_tool()` and returns the text plus any tool calls as `ActionCall`s.
@@ -13,7 +14,8 @@ import itertools
 import json
 import os
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from abc import ABC, abstractmethod
+from typing import Any
 
 from enabler.actions import ActionCall
 from enabler.registry import Registry
@@ -29,9 +31,10 @@ class LLMResponse:
     stop_reason: str | None = None
 
 
-class LLMClient(Protocol):
+class LLMClientBase(ABC):
     model: str
 
+    @abstractmethod
     def complete(
         self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None
     ) -> LLMResponse: ...
@@ -44,21 +47,26 @@ def register_provider(name: str):
     return PROVIDERS.register(name)
 
 
-def create_llm(cfg: dict[str, Any]) -> LLMClient:
+def create_llm(cfg: dict[str, Any]) -> LLMClientBase:
     """Build a client from a config block, e.g. {provider: anthropic, model: claude-opus-5-5}."""
     return PROVIDERS.get(cfg["provider"])(cfg)
 
 
 @register_provider("anthropic")
-class AnthropicClient:
-    def __init__(self, cfg: dict[str, Any]) -> None:
-        import anthropic
+class AnthropicClient(LLMClientBase):
+    default_model = "claude-opus-5-5"
 
-        self.model = cfg.get("model", "claude-opus-5-5")
+    def __init__(self, cfg: dict[str, Any]) -> None:
+        self.model = cfg.get("model", self.default_model)
         self.max_tokens = cfg.get("max_tokens", 16000)
         self.effort = cfg.get("effort")
+        self._client = self._make_client(cfg)
+
+    def _make_client(self, cfg: dict[str, Any]) -> Any:
+        import anthropic
+
         # The SDK retries 429/5xx with exponential backoff.
-        self._client = anthropic.Anthropic(max_retries=cfg.get("max_retries", 5))
+        return anthropic.Anthropic(max_retries=cfg.get("max_retries", 5))
 
     def complete(self, system, messages, tools=None) -> LLMResponse:
         kwargs: dict[str, Any] = dict(
@@ -80,8 +88,27 @@ class AnthropicClient:
         return LLMResponse(text, r.model, calls, r.usage.input_tokens, r.usage.output_tokens, r.stop_reason)
 
 
+@register_provider("bedrock")
+class BedrockClient(AnthropicClient):
+    """Claude on Amazon Bedrock. Same request shape; model IDs carry an `anthropic.` prefix.
+
+    Config: aws_region (required), aws_profile (optional; else the default AWS credential chain).
+    """
+
+    default_model = "anthropic.claude-opus-5-5"
+
+    def _make_client(self, cfg: dict[str, Any]) -> Any:
+        from anthropic import AnthropicBedrockMantle
+
+        return AnthropicBedrockMantle(
+            aws_region=cfg["aws_region"],
+            aws_profile=cfg.get("aws_profile"),
+            max_retries=cfg.get("max_retries", 5),
+        )
+
+
 @register_provider("openai_compat")
-class OpenAICompatClient:
+class OpenAICompatClient(LLMClientBase):
     def __init__(self, cfg: dict[str, Any]) -> None:
         from openai import OpenAI
 
@@ -118,7 +145,7 @@ class OpenAICompatClient:
 
 
 @register_provider("mock")
-class MockClient:
+class MockClient(LLMClientBase):
     """Free stand-in for dry runs and tests.
 
     `replies` cycles through items: a string is a text reply, a dict

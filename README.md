@@ -21,7 +21,7 @@ More theory areas will follow.
 ```
 enabler/                  reusable building blocks (no theory-specific code)
   actions.py              ActionBase, ActionCall: what an agent can do; LLM agents get them as tools
-  llm_factory.py          one interface to Claude, OpenAI-compatible servers (vLLM, Ollama, Qwen), mock
+  llm_factory.py          LLMClientBase + providers: Claude API, Bedrock, OpenAI-compatible (vLLM, Ollama, Qwen), mock
   agent_builder.py        AgentBase, generic LLMAgent, build_agent from config
   situation_builder.py    SituationBase (rules as code), build_situation from config
   storage_builder.py      append-only JSONL, resumable
@@ -49,5 +49,6 @@ python3 -m venv .venv
 .venv/bin/pytest
 ```
 
-Claude needs `ANTHROPIC_API_KEY` (or an `ant auth login` profile). OpenAI-compatible
+Claude needs `ANTHROPIC_API_KEY` (or an `ant auth login` profile). Bedrock uses your AWS
+credentials (`aws_profile` in the config, or the default chain). OpenAI-compatible
 servers read `OPENAI_API_KEY` or the variable named by `api_key_env`.

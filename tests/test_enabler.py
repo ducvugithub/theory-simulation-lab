@@ -136,3 +136,12 @@ def test_storage_ignores_steps_of_unfinished_games(tmp_path):
         fh.write('{"truncated": ')  # crash mid-write
     assert s.completed_games() == {"g"}
     assert [x["run_uid"] for x in s.load_steps()] == ["ok"]
+
+
+def test_providers_inherit_base_and_bedrock_is_registered():
+    from enabler.llm_factory import PROVIDERS, AnthropicClient, BedrockClient, LLMClientBase
+
+    for name in ("anthropic", "bedrock", "openai_compat", "mock"):
+        assert issubclass(PROVIDERS.get(name), LLMClientBase)
+    assert issubclass(BedrockClient, AnthropicClient)
+    assert BedrockClient.default_model.startswith("anthropic.")
