@@ -5,8 +5,8 @@ import pytest
 from enabler import (
     ActionBase, ActionCall, AgentBase, Observation, Registry, build_agent, create_llm, validate_call,
 )
-from enabler.agent_builder import LLMAgent, parse_text_call
-from enabler.storage_builder import JsonlStorage
+from enabler.agents.llm_agent import LLMAgent, parse_text_call
+from enabler.storage import JsonlStorage
 
 
 class BuildRoad(ActionBase):
@@ -139,7 +139,8 @@ def test_storage_ignores_steps_of_unfinished_games(tmp_path):
 
 
 def test_providers_inherit_base_and_bedrock_is_registered():
-    from enabler.llm_factory import PROVIDERS, AnthropicClient, BedrockClient, LLMClientBase
+    from enabler.llm import PROVIDERS, LLMClientBase
+    from enabler.llm.anthropic import AnthropicClient, BedrockClient
 
     for name in ("anthropic", "bedrock", "openai_compat", "mock"):
         assert issubclass(PROVIDERS.get(name), LLMClientBase)

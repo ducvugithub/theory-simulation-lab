@@ -1,7 +1,7 @@
-"""Base class for situations (games, social settings) and the builder that creates them.
+"""What a situation is: its rules as code, what agents observe, how a step resolves.
 
-An experiment subclasses `SituationBase` with its rules in code; numbers that tune
-the rules (payoffs, rounds, ...) come from the experiment's config `params`.
+An experiment subclasses `SituationBase`; numbers that tune the rules (payoffs,
+rounds, ...) come from the experiment's config `params`.
 """
 from __future__ import annotations
 
@@ -9,8 +9,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
 
-from enabler.actions import ActionBase, ActionCall
-from enabler.registry import Registry
+from enabler.situations.actions import ActionBase, ActionCall
 
 
 @dataclass
@@ -63,7 +62,3 @@ class SituationBase(ABC):
     def summary(self) -> dict[str, Any]:
         """Experiment-specific end-of-game data saved with the game record."""
         return {}
-
-
-def build_situation(registry: Registry, cfg: dict[str, Any], agent_ids: list[str]) -> SituationBase:
-    return registry.get(cfg["type"])(agent_ids, **cfg.get("params", {}))

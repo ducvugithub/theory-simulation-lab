@@ -19,16 +19,28 @@ More theory areas will follow.
 ## Structure
 
 ```
-enabler/                  reusable building blocks (no theory-specific code)
-  actions.py              ActionBase, ActionCall: what an agent can do; LLM agents get them as tools
-  llm_factory.py          LLMClientBase + providers: Claude API, Bedrock, OpenAI-compatible (vLLM, Ollama, Qwen), mock
-  agent_builder.py        AgentBase, generic LLMAgent, build_agent from config
-  situation_builder.py    SituationBase (rules as code), build_situation from config
-  storage_builder.py      append-only JSONL, resumable
-  runner.py               runs matchups x seeds x repeats, skips finished games
-  registry.py             name -> class lookup; each experiment has its own
+enabler/                     reusable building blocks (no theory-specific code)
+  situations/                the world agents act in
+    base.py                  SituationBase (rules as code), Observation, StepResult
+    actions.py               ActionBase, ActionCall: what an agent can do (LLM agents get them as tools)
+    builder.py               build_situation from config
+  agents/                    who acts
+    base.py                  AgentBase, Decision
+    llm_agent.py             the generic LLMAgent
+    builder.py               build_agent from config
+  llm/                       model providers behind one interface
+    base.py                  LLMClientBase, LLMResponse, provider registry
+    anthropic.py             Claude API and Claude on Amazon Bedrock
+    openai_compat.py         OpenAI, vLLM, Ollama, local Qwen
+    mock.py                  free stand-in for dry runs and tests
+    factory.py               create_llm from config
+  storage/                   where results go
+    jsonl.py                 append-only JSONL, resumable
+    builder.py               build_storage from config
+  runner.py                  plays every game of an experiment config
+  registry.py                name -> class lookup; each experiment has its own
 experiments/
-  prisoners_dilemma/      first experiment: see its README
+  prisoners_dilemma/         first experiment: see its README
 tests/
 ```
 

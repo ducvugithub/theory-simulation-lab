@@ -66,11 +66,3 @@ class JsonlStorage:
         """Steps of finished games only (drops steps from interrupted attempts)."""
         finished = {g["run_uid"] for g in self.load_games()}
         return [s for s in _read_jsonl(self.steps_file) if s.get("run_uid") in finished]
-
-
-def build_storage(cfg: dict[str, Any], base_dir: str | Path = ".") -> JsonlStorage:
-    kind = cfg.get("type", "jsonl")
-    if kind != "jsonl":
-        raise ValueError(f"unknown storage type '{kind}'")
-    path = Path(cfg["path"])
-    return JsonlStorage(path if path.is_absolute() else Path(base_dir) / path)

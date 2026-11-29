@@ -1,10 +1,9 @@
-import shutil
 from pathlib import Path
 
 import yaml
 
 from enabler import ActionCall, run_experiment
-from enabler.storage_builder import JsonlStorage
+from enabler.storage import JsonlStorage
 from experiments.prisoners_dilemma import hypotheses as H
 from experiments.prisoners_dilemma.analyze import report
 from experiments.prisoners_dilemma.registry import AGENTS, SITUATIONS

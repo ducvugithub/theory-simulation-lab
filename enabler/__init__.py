@@ -1,11 +1,20 @@
-"""Reusable building blocks for theory simulations. Experiments import from here."""
-from enabler.actions import ActionBase, ActionCall, validate_call
-from enabler.agent_builder import AgentBase, Decision, LLMAgent, build_agent
-from enabler.llm_factory import LLMClientBase, LLMResponse, create_llm, register_provider
+"""Reusable building blocks for theory simulations. Experiments import from here.
+
+  situations/   SituationBase (rules), Observation, ActionBase (what agents can do)
+  agents/       AgentBase, the generic LLMAgent, build_agent
+  llm/          LLMClientBase and providers (Claude API, Bedrock, OpenAI-compatible, mock)
+  storage/      append-only JSONL results, resumable
+  runner.py     plays every game of an experiment config
+  registry.py   name -> class lookup; each experiment has its own
+"""
+from enabler.agents import AgentBase, Decision, LLMAgent, build_agent
+from enabler.llm import LLMClientBase, LLMResponse, create_llm, register_provider
 from enabler.registry import Registry
 from enabler.runner import load_config, run_experiment
-from enabler.situation_builder import Observation, SituationBase, StepResult, build_situation
-from enabler.storage_builder import JsonlStorage, build_storage
+from enabler.situations import (
+    ActionBase, ActionCall, Observation, SituationBase, StepResult, build_situation, validate_call,
+)
+from enabler.storage import JsonlStorage, build_storage
 
 __all__ = [
     "ActionBase", "ActionCall", "validate_call",

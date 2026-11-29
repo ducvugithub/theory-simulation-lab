@@ -49,7 +49,7 @@ class ActionBase:
         return None
 
     def to_tool(self) -> dict[str, Any]:
-        """Provider-neutral tool definition; llm_factory adapts it per provider."""
+        """Provider-neutral tool definition; each enabler/llm provider adapts it."""
         if not _TOOL_NAME.match(self.name):
             raise ValueError(f"action name {self.name!r} must match {_TOOL_NAME.pattern}")
         props = self.parameters()

@@ -1,46 +1,13 @@
-"""Agents and the builder that creates them from config.
-
-Config entries look like:
-  claude:        {type: llm, llm: {provider: anthropic, model: claude-opus-5-5}, persona: "..."}
-  tit_for_tat:   {type: tit_for_tat}          # looked up in the experiment's agent registry
-"""
+"""The generic LLM agent: legal actions become tools, the observation becomes the prompt."""
 from __future__ import annotations
 
 import json
-import random
 import re
-from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 from typing import Any
 
-from enabler.actions import ActionCall, validate_call
-from enabler.llm_factory import LLMClientBase, create_llm
-from enabler.registry import Registry
-from enabler.situation_builder import Observation
-
-
-@dataclass
-class Decision:
-    action: ActionCall
-    reasoning: str = ""
-    valid: bool = True  # False: the LLM never gave a legal action and a random one was used
-    meta: dict[str, Any] = field(default_factory=dict)
-
-
-class AgentBase(ABC):
-    """Base for all agents. Experiments subclass it for rule-based strategies."""
-
-    def __init__(self, agent_id: str, **params: Any) -> None:
-        self.agent_id = agent_id
-        self.params = params
-        self.rng = random.Random()
-
-    def setup(self, rules: str, seed: str) -> None:
-        """Called once per game, before the first action."""
-        self.rng = random.Random(seed)
-
-    @abstractmethod
-    def act(self, obs: Observation) -> Decision: ...
+from enabler.agents.base import AgentBase, Decision
+from enabler.llm import LLMClientBase
+from enabler.situations import ActionCall, Observation, validate_call
 
 
 INSTRUCTIONS = (
@@ -143,11 +110,3 @@ def _describe(text: str, call: ActionCall | None) -> str:
     if call is not None:
         parts.append(f"[called {call.name} {json.dumps(call.args)}]")
     return "\n".join(parts) or "(no reply)"
-
-
-def build_agent(name: str, cfg: dict[str, Any], registry: Registry, agent_id: str) -> AgentBase:
-    kind = cfg.get("type", name)
-    params = {k: v for k, v in cfg.items() if k not in ("type", "llm")}
-    if kind == "llm":
-        return LLMAgent(agent_id, llm=create_llm(cfg["llm"]), **params)
-    return registry.get(kind)(agent_id, **params)
