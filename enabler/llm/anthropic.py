@@ -45,17 +45,20 @@ class AnthropicClient(LLMClientBase):
 
 @register_provider("bedrock")
 class BedrockClient(AnthropicClient):
-    """Claude on Amazon Bedrock. Same request shape; model IDs carry an `anthropic.` prefix.
+    """Claude on Amazon Bedrock. Same request shape; use an inference profile id such as
+    `eu.anthropic.claude-haiku-5-5` (plain `anthropic.` ids are not on-demand).
 
-    Config: aws_region (required), aws_profile (optional; else the default AWS credential chain).
+    Config: aws_region (required), aws_profile (optional; else the default AWS credential chain),
+    mantle (optional, default false: use the Bedrock Mantle endpoint instead of InvokeModel).
     """
 
-    default_model = "anthropic.claude-opus-5-5"
+    default_model = "eu.anthropic.claude-opus-5-5"
 
     def _make_client(self, cfg: dict[str, Any]) -> Any:
-        from anthropic import AnthropicBedrockMantle
+        from anthropic import AnthropicBedrock, AnthropicBedrockMantle
 
-        return AnthropicBedrockMantle(
+        cls = AnthropicBedrockMantle if cfg.get("mantle") else AnthropicBedrock
+        return cls(
             aws_region=cfg["aws_region"],
             aws_profile=cfg.get("aws_profile"),
             max_retries=cfg.get("max_retries", 5),

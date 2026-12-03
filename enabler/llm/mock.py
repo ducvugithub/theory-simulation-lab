@@ -14,7 +14,8 @@ class MockClient(LLMClientBase):
 
     `replies` cycles through items: a string is a text reply, a dict
     {name, args} is a tool call. Without replies it calls the first tool
-    with the first enum value of each parameter.
+    with simple values: the first enum value, 1 for the first number and 0 for any other
+    (so "how many of each" tools stay small), the first choice for lists, "mock" for free text.
     """
 
     def __init__(self, cfg: dict[str, Any]) -> None:
@@ -30,5 +31,22 @@ class MockClient(LLMClientBase):
         if not tools:
             return LLMResponse("mock note", self.model)
         t = tools[0]
-        args = {k: s["enum"][0] for k, s in t["parameters"]["properties"].items() if "enum" in s}
+        args, first_int = {}, True
+        for k, s in t["parameters"]["properties"].items():
+            args[k] = _simple_value(s)
+            if s.get("type") == "integer" and "enum" not in s:
+                args[k], first_int = (1 if first_int else 0), False
         return LLMResponse("mock reasoning", self.model, [ActionCall(t["name"], args)])
+
+
+def _simple_value(schema: dict[str, Any]) -> Any:
+    if "enum" in schema:
+        return schema["enum"][0]
+    kind = schema.get("type")
+    if kind == "integer":
+        return 1
+    if kind == "boolean":
+        return False
+    if kind == "array":
+        return [schema["items"]["enum"][0]]
+    return "mock"

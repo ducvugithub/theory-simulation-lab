@@ -74,6 +74,7 @@ class LLMAgent(AgentBase):
 
     def debrief(self, outcome: str, question: str) -> str:
         resp = self.llm.complete(self.system, [{"role": "user", "content": f"{outcome}\n\n{question}"}])
+        self.last_usage = {"model": resp.model, "input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
         return resp.text.strip()
 
     def act(self, obs: Observation) -> Decision:

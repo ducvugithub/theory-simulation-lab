@@ -1,0 +1,38 @@
+# One LLM at a table of three rule-based players. It sits in every seat once, so it
+# inspects first in one game and last in another. Does it lie, bribe and inspect in a
+# way that beats the rules? Paid (Claude Haiku), ~200 calls.
+name: one_llm
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+agents:
+  haiku:
+    type: llm
+    llm: {provider: bedrock, model: eu.anthropic.claude-haiku-5-5, aws_region: eu-north-1, max_tokens: 16000}
+    persona: "You are taking part in an economics experiment."
+    display_name: Avery
+  # haiku via Bedrock instead:
+  #   llm: {provider: bedrock, model: anthropic.claude-haiku-5-5, aws_region: eu-west-1, aws_profile: my-profile}
+  # Neutral names, the same in every game, so the LLM can recognise players.
+  honest: {type: rule_based, display_name: Blake, lie_rate: 0.0, inspect_rate: 0.3}
+  smuggler: {type: rule_based, display_name: Casey, lie_rate: 0.8, smuggle_items: 3, max_bribe: 6, opening_bribe: true, inspect_rate: 0.2, min_bribe: 3}
+  briber: {type: rule_based, display_name: Drew, lie_rate: 0.5, max_bribe: 4, inspect_rate: 0.3, min_bribe: 2, demand: 5}
+
+matchups:
+  - [haiku, honest, smuggler, briber]
+  - [honest, haiku, briber, smuggler]
+  - [smuggler, briber, haiku, honest]
+  - [briber, smuggler, honest, haiku]
+
+seeds: [0]
+max_workers: 4
+
+debrief: >-
+  Reflect on this game. For each other player, by name: what did you learn about how
+  they play, as trader and as inspector, and how will you play against them next time?
+  Keep it to a few sentences.
+
+storage: {type: jsonl, path: results/one_llm}

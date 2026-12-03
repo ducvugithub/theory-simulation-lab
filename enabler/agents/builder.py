@@ -15,7 +15,7 @@ from enabler.registry import Registry
 
 def build_agent(name: str, cfg: dict[str, Any], registry: Registry, agent_id: str) -> AgentBase:
     kind = cfg.get("type", name)
-    params = {k: v for k, v in cfg.items() if k not in ("type", "llm")}
+    params = {k: v for k, v in cfg.items() if k not in ("type", "llm", "display_name")}
     if kind == "llm":
         return LLMAgent(agent_id, llm=create_llm(cfg["llm"]), **params)
     return registry.get(kind)(agent_id, **params)

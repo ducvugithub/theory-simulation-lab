@@ -1,8 +1,8 @@
 """Everything this experiment makes available to its config, by name."""
 from enabler import Registry
 
-from experiments.prisoners_dilemma.situation_setup import strategies
-from experiments.prisoners_dilemma.situation_setup.game import PrisonersDilemma
+from experiments.prisoners_dilemma.simulation_setup import strategies
+from experiments.prisoners_dilemma.simulation_setup.game import PrisonersDilemma
 
 SITUATIONS = Registry("situation")
 SITUATIONS.add("prisoners_dilemma", PrisonersDilemma)

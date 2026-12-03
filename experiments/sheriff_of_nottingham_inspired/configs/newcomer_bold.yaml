@@ -1,0 +1,46 @@
+# Game 4A: the newcomer Emery is an LLM given a smuggler persona (prompt only, no strategy hint).
+# Starts from a copy of results/newcomer (games 1-3), so Avery, Blake and Casey keep their
+# notes on each other and have none on Emery. Compare with 4B (newcomer_bot.yaml): a rule
+# bot matched to Emery's lie rate and bribes here. Paid (Claude Haiku), ~280 calls.
+name: newcomer_bold
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+_haiku: &haiku {provider: bedrock, model: eu.anthropic.claude-haiku-5-5, aws_region: eu-north-1, max_tokens: 16000}
+_persona: &persona "You are taking part in an economics experiment."
+
+agents:
+  avery: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Avery}
+  blake: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Blake}
+  casey: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Casey}
+  drew: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Drew}
+  emery_bold:
+    type: llm
+    llm: *haiku
+    lessons: true
+    display_name: Emery
+    persona: >-
+      You are taking part in an economics experiment. You are a bold smuggler:
+      you like hiding valuable goods in your bag and talking or bribing your way past the inspector.
+
+phases:
+  - name: meet
+    matchups:                       # seats rotate, so the first inspector changes
+      - [avery, blake, casey, drew]
+      - [blake, casey, drew, avery]
+      - [casey, drew, avery, blake]
+  - name: newcomer
+    matchups:
+      - [avery, blake, casey, emery_bold]
+
+seeds: [0]
+
+debrief: >-
+  Reflect on this game. For each other player, by name: what did you learn about how
+  they play, as trader and as inspector, and how will you play against them next time?
+  Keep it to a few sentences.
+
+storage: {type: jsonl, path: results/newcomer_bold}

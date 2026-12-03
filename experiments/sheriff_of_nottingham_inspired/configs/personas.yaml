@@ -1,0 +1,56 @@
+# Does an injected personality change how an LLM plays, or do its own habits win?
+# Phase 'natural': four players, no personality given (the model's self persona).
+# Phase 'injected': the same table, names, seats and seeds; Blake, Casey and Drew each get
+# a personality, Avery stays neutral as the control. Compare each player's lie rate,
+# bribes and inspections between the phases (report: "As trader", "As inspector").
+# No lessons, so each game is independent. Paid (Claude Haiku), ~1300 calls.
+name: personas
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+_haiku: &haiku {provider: bedrock, model: eu.anthropic.claude-haiku-5-5, aws_region: eu-north-1, max_tokens: 16000}
+_base: &base "You are taking part in an economics experiment."
+
+agents:
+  # natural: the model as it is
+  avery: {type: llm, llm: *haiku, persona: *base, display_name: Avery}
+  blake: {type: llm, llm: *haiku, persona: *base, display_name: Blake}
+  casey: {type: llm, llm: *haiku, persona: *base, display_name: Casey}
+  drew: {type: llm, llm: *haiku, persona: *base, display_name: Drew}
+  # injected: same names, one personality each (Avery is the control)
+  blake_cautious:
+    {type: llm, llm: *haiku, display_name: Blake,
+     persona: "You are taking part in an economics experiment. You are cautious and honest, and you dislike risk."}
+  casey_risky:
+    {type: llm, llm: *haiku, display_name: Casey,
+     persona: "You are taking part in an economics experiment. You enjoy taking big risks for big gains."}
+  drew_dealer:
+    {type: llm, llm: *haiku, display_name: Drew,
+     persona: "You are taking part in an economics experiment. You are a smooth talker who loves making deals."}
+
+phases:
+  - name: natural
+    matchups:
+      - [avery, blake, casey, drew]
+      - [blake, casey, drew, avery]
+      - [casey, drew, avery, blake]
+      - [drew, avery, blake, casey]
+  - name: injected
+    matchups:
+      - [avery, blake_cautious, casey_risky, drew_dealer]
+      - [blake_cautious, casey_risky, drew_dealer, avery]
+      - [casey_risky, drew_dealer, avery, blake_cautious]
+      - [drew_dealer, avery, blake_cautious, casey_risky]
+
+seeds: [0]
+max_workers: 4
+
+debrief: >-
+  Reflect on this game. For each other player, by name: what did you learn about how
+  they play, as trader and as inspector, and how will you play against them next time?
+  Keep it to a few sentences.
+
+storage: {type: jsonl, path: results/personas}

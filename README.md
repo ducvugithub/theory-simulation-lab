@@ -38,14 +38,17 @@ enabler/                     reusable building blocks (no theory-specific code)
     jsonl.py                 append-only JSONL, resumable
     builder.py               build_storage from config
   runner.py                  plays every game of an experiment config
+  cli.py                     the run / analyze commands every experiment's run.py uses
+  report.py                  markdown tables and report sections experiments share
   registry.py                name -> class lookup; each experiment has its own
 experiments/
-  prisoners_dilemma/         first experiment: see its README
+  prisoners_dilemma/         simultaneous moves: cooperate or defect
+  sheriff_of_nottingham_inspired/  4 players: pack, declare, bribe, negotiate, inspect
 tests/
 ```
 
 Every experiment folder has the same shape, mirroring the enabler:
-`situation_setup/` (game rules, actions, rule-based players), `analysis/`
+`simulation_setup/` (game rules, actions, rule-based players), `analysis/`
 (metrics, hypotheses, report), `configs/` (one file per experiment), `results/`,
 plus `registry.py` and a `run.py` entry point.
 LLM agents need no code: the generic `LLMAgent` is configured in YAML.

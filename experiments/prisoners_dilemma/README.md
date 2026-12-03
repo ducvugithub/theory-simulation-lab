@@ -12,7 +12,7 @@ Do LLM agents play the repeated prisoner's dilemma the way game theory predicts?
 ```
 registry.py            names the configs can use
 run.py                 entry point: run / analyze
-situation_setup/       the game and who can play it
+simulation_setup/       the game and who can play it
   game.py                PrisonersDilemma: payoffs, rounds, labels come from the config
   actions.py             Move: one tool per move, named by the configured labels
   strategies.py          rule-based players: tit-for-tat, grim trigger, Pavlov, ...

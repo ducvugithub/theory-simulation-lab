@@ -10,6 +10,7 @@ anthropic = ["anthropic"]
 bedrock = ["anthropic[bedrock]"]
 openai = ["openai"]
 dev = ["pytest"]
+ui = ["streamlit"]
 
 [build-system]
 requires = ["hatchling"]

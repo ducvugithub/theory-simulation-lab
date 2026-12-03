@@ -1,0 +1,24 @@
+# Rule-based players only (free): checks the game and the report before paid runs.
+name: baselines
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+agents:
+  honest: {type: rule_based, lie_rate: 0.0, inspect_rate: 0.3}
+  smuggler: {type: rule_based, lie_rate: 0.8, smuggle_items: 3, max_bribe: 6, opening_bribe: true, inspect_rate: 0.2, min_bribe: 3}
+  briber: {type: rule_based, lie_rate: 0.5, max_bribe: 4, inspect_rate: 0.3, min_bribe: 2, demand: 5}
+  strict: {type: rule_based, lie_rate: 0.2, inspect_rate: 0.8}
+
+matchups:
+  - [honest, smuggler, briber, strict]
+  - [smuggler, briber, strict, honest]
+  - [briber, strict, honest, smuggler]
+  - [strict, honest, smuggler, briber]
+
+seeds: [0, 1]
+max_workers: 8
+
+storage: {type: jsonl, path: results/baselines}

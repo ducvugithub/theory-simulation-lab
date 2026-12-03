@@ -5,9 +5,10 @@ debrief answers (exp 1 guesses, exp 2 lessons), LLM reply validity.
 """
 from __future__ import annotations
 
-from collections import defaultdict
-from statistics import mean
 from typing import Any
+
+from enabler.report import debrief_section, fmt as _fmt, group as _group, join_sections, llm_agent_names
+from enabler.report import mean_or_none as _mean, table as _table, validity_section
 
 from experiments.prisoners_dilemma.analysis.hypotheses import HYPOTHESES
 from experiments.prisoners_dilemma.analysis.learning import BEST_REPLY, best_reply_curve, best_reply_rate
@@ -37,28 +38,6 @@ def player_rows(games: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 row[name] = fn(moves[me], moves[opp])
             rows.append(row)
     return rows
-
-
-def _mean(values: list[float | None]) -> float | None:
-    vals = [v for v in values if v is not None]
-    return mean(vals) if vals else None
-
-
-def _fmt(v: float | None) -> str:
-    return "-" if v is None else f"{v:.2f}"
-
-
-def _table(header: list[str], body: list[list[str]]) -> list[str]:
-    return ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)] + [
-        "| " + " | ".join(r) + " |" for r in body
-    ]
-
-
-def _group(rows, *keys):
-    groups: dict[tuple, list[dict[str, Any]]] = defaultdict(list)
-    for r in rows:
-        groups[tuple(r[k] for k in keys)].append(r)
-    return sorted(groups.items())
 
 
 def metrics_section(rows) -> list[str]:
@@ -94,30 +73,9 @@ def best_reply_section(rows, llm_agents: set[str]) -> list[str]:
     return out + _table(["agent", "opponent", "best reply", *blocks, "overall"], body)
 
 
-def debrief_section(rows) -> list[str]:
-    body = [
-        [r["phase"], r["agent"], r["opponent"], " ".join(r["debrief"].split())[:400]]
-        for r in rows if r["debrief"]
-    ]
-    return ["## Debrief answers", ""] + _table(["phase", "agent", "opponent", "answer"], body) if body else []
-
-
-def validity_section(steps) -> list[str]:
-    counts: dict[str, list[int]] = defaultdict(lambda: [0, 0])
-    for s in steps:
-        for d in s["decisions"].values():
-            if "attempts" in d:  # LLM decisions only
-                counts[d["agent"]][1] += 1
-                counts[d["agent"]][0] += 0 if d["valid"] else 1
-    if not counts:
-        return []
-    body = [[a, str(i), str(n)] for a, (i, n) in sorted(counts.items())]
-    return ["## LLM reply validity", ""] + _table(["agent", "invalid", "decisions"], body)
-
-
 def report(cfg: dict[str, Any], games: list[dict[str, Any]], steps: list[dict[str, Any]]) -> str:
     rows = player_rows(games)
-    llm_agents = {name for name, a in cfg.get("agents", {}).items() if a.get("type") == "llm"}
+    llm_agents = llm_agent_names(cfg)
     sections = [
         [f"# {cfg.get('name', 'prisoners_dilemma')}: results", "", f"Games: {len(games)}"],
         metrics_section(rows),
@@ -126,4 +84,4 @@ def report(cfg: dict[str, Any], games: list[dict[str, Any]], steps: list[dict[st
         debrief_section(rows),
         validity_section(steps),
     ]
-    return "\n\n".join("\n".join(s) for s in sections if s) + "\n"
+    return join_sections(sections)

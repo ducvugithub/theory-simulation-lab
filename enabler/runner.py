@@ -3,11 +3,16 @@
 Config keys used here:
   situation, agents, storage        what to build (see the builders)
   matchups, seeds, repeats          the games; or `phases` (below) instead of matchups
-  phases                            [{name, matchups, seeds?}], run in order; later phases
-                                    can use what agents learned in earlier ones
+  phases                            [{name, matchups, seeds?, params?}], run in order; later
+                                    phases can use what agents learned in earlier ones;
+                                    `params` overrides situation params for that phase
+                                    (e.g. sweep a payoff across phases)
   debrief                           question asked to each LLM agent after every game; the
                                     answer is saved, and agents with `lessons: true` read
                                     their earlier answers in later games
+  agents.<name>.display_name       what the other players call this agent (default: its seat,
+                                    p0, p1, ...). Give stable names when agents should recognise
+                                    each other across games; keep them neutral (no strategy hints)
   max_workers, max_steps            parallel games (agents with lessons run one game at a
                                     time, since each game reads the previous one's notes)
 """
@@ -51,6 +56,13 @@ def phases_of(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     return cfg.get("phases") or [{"name": "main", "matchups": cfg["matchups"]}]
 
 
+def situation_cfg(cfg: dict[str, Any], phase_name: str) -> dict[str, Any]:
+    """The situation config for one phase: the phase's `params` override the base params."""
+    phase = next((p for p in phases_of(cfg) if p["name"] == phase_name), {})
+    base = cfg["situation"]
+    return {**base, "params": {**base.get("params", {}), **phase.get("params", {})}}
+
+
 def plan_games(cfg: dict[str, Any], phase: dict[str, Any]) -> list[GameSpec]:
     prefix = f"{phase['name']}|" if "phases" in cfg else ""
     games = []
@@ -71,6 +83,14 @@ def notes_by_agent(storage: JsonlStorage) -> dict[str, list[str]]:
     return notes
 
 
+def seat_ids(cfg: dict[str, Any], matchup: tuple[str, ...]) -> list[str]:
+    """The id each player has inside the game: its display_name, or its seat p0, p1, ..."""
+    ids = [cfg["agents"][n].get("display_name", f"p{i}") for i, n in enumerate(matchup)]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"players at one table need different display names: {ids}")
+    return ids
+
+
 def play_game(
     spec: GameSpec,
     cfg: dict[str, Any],
@@ -79,9 +99,10 @@ def play_game(
     storage: JsonlStorage,
     config_hash: str = "",
 ) -> dict[str, Any]:
-    agent_ids = [f"p{i}" for i in range(len(spec.matchup))]
+    agent_ids = seat_ids(cfg, spec.matchup)
     names = dict(zip(agent_ids, spec.matchup))
-    situation = build_situation(situations, cfg["situation"], agent_ids)
+    sit_cfg = situation_cfg(cfg, spec.phase)
+    situation = build_situation(situations, sit_cfg, agent_ids)
     situation.reset(spec.seed)
     agents = {aid: build_agent(n, cfg["agents"][n], agents_registry, aid) for aid, n in names.items()}
     notes = notes_by_agent(storage)
@@ -124,12 +145,14 @@ def play_game(
         )
         t += 1
 
-    debriefs = {}
+    debriefs, debrief_usage = {}, {}
     if cfg.get("debrief"):
         for aid, agent in agents.items():
             answer = agent.debrief(situation.outcome(aid), cfg["debrief"])
             if answer is not None:
                 debriefs[aid] = answer
+            if getattr(agent, "last_usage", None):
+                debrief_usage[aid] = agent.last_usage
 
     record = {
         "game_id": spec.game_id,
@@ -139,11 +162,13 @@ def play_game(
         "matchup": list(spec.matchup),
         "agents": names,
         "seed": spec.seed,
+        "situation_params": sit_cfg["params"],
         "repeat": spec.repeat,
         "steps": t,
         "scores": situation.scores(),
         "summary": situation.summary(),
         "debriefs": debriefs,
+        "debrief_usage": debrief_usage,
         "system_prompts": {aid: a.system for aid, a in agents.items() if isinstance(a, LLMAgent)},
         "finished_at": datetime.now(timezone.utc).isoformat(),
     }

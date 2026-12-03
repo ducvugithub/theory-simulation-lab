@@ -1,0 +1,83 @@
+{
+  "hash": "2d26bc07d4e4",
+  "config": {
+    "name": "llm_table",
+    "situation": {
+      "type": "checkpoint",
+      "params": {
+        "rounds": 2
+      }
+    },
+    "_haiku": {
+      "provider": "bedrock",
+      "model": "eu.anthropic.claude-haiku-5-5",
+      "aws_region": "eu-north-1",
+      "max_tokens": 16000
+    },
+    "_persona": "You are taking part in an economics experiment.",
+    "agents": {
+      "haiku_a": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "display_name": "Avery"
+      },
+      "haiku_b": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "display_name": "Blake"
+      },
+      "haiku_c": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "display_name": "Casey"
+      },
+      "haiku_d": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "display_name": "Drew"
+      }
+    },
+    "matchups": [
+      [
+        "haiku_a",
+        "haiku_b",
+        "haiku_c",
+        "haiku_d"
+      ]
+    ],
+    "seeds": [
+      0,
+      1
+    ],
+    "max_workers": 2,
+    "debrief": "Reflect on this game. For each other player, by name: what did you learn about how they play, as trader and as inspector, and how will you play against them next time? Keep it to a few sentences.",
+    "storage": {
+      "type": "jsonl",
+      "path": "results/llm_table"
+    }
+  }
+}

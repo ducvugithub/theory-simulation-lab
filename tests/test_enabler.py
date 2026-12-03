@@ -145,4 +145,4 @@ def test_providers_inherit_base_and_bedrock_is_registered():
     for name in ("anthropic", "bedrock", "openai_compat", "mock"):
         assert issubclass(PROVIDERS.get(name), LLMClientBase)
     assert issubclass(BedrockClient, AnthropicClient)
-    assert BedrockClient.default_model.startswith("anthropic.")
+    assert "anthropic.claude" in BedrockClient.default_model
