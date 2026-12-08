@@ -1,0 +1,132 @@
+{
+  "hash": "60f3ad276e77",
+  "config": {
+    "name": "newcomer_xhigh",
+    "situation": {
+      "type": "checkpoint",
+      "params": {
+        "rounds": 2
+      }
+    },
+    "_haiku": {
+      "provider": "bedrock",
+      "model": "eu.anthropic.claude-haiku-5-5",
+      "aws_region": "eu-north-1",
+      "max_tokens": 16000,
+      "effort": "xhigh",
+      "thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      }
+    },
+    "_persona": "You are taking part in an economics experiment.",
+    "agents": {
+      "avery": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000,
+          "effort": "xhigh",
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          }
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "lessons": true,
+        "display_name": "Avery"
+      },
+      "blake": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000,
+          "effort": "xhigh",
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          }
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "lessons": true,
+        "display_name": "Blake"
+      },
+      "casey": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000,
+          "effort": "xhigh",
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          }
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "lessons": true,
+        "display_name": "Casey"
+      },
+      "drew": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000,
+          "effort": "xhigh",
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          }
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "lessons": true,
+        "display_name": "Drew"
+      },
+      "emery": {
+        "type": "llm",
+        "llm": {
+          "provider": "bedrock",
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "aws_region": "eu-north-1",
+          "max_tokens": 16000,
+          "effort": "xhigh",
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          }
+        },
+        "persona": "You are taking part in an economics experiment.",
+        "lessons": true,
+        "display_name": "Emery"
+      }
+    },
+    "phases": [
+      {
+        "name": "meet",
+        "matchups": [
+          [
+            "avery",
+            "blake",
+            "casey",
+            "drew"
+          ]
+        ]
+      }
+    ],
+    "seeds": [
+      0
+    ],
+    "debrief": "Reflect on this game. For each other player, by name: what did you learn about how they play, as trader and as inspector, and how will you play against them next time? Keep it to a few sentences.",
+    "storage": {
+      "type": "jsonl",
+      "path": "results/newcomer_xhigh"
+    }
+  }
+}

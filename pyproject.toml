@@ -11,6 +11,7 @@ bedrock = ["anthropic[bedrock]"]
 openai = ["openai"]
 dev = ["pytest"]
 ui = ["streamlit"]
+graph = ["langgraph"]
 
 [build-system]
 requires = ["hatchling"]

@@ -98,6 +98,7 @@ class LLMAgent(AgentBase):
                     "input_tokens": resp.input_tokens,
                     "output_tokens": resp.output_tokens,
                     "stop_reason": resp.stop_reason,
+                    **({"thinking": resp.thinking} if resp.thinking else {}),
                 }
             )
             if error is None:

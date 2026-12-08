@@ -104,7 +104,7 @@ class RuleBased(AgentBase):
         if d["stage"] == "opening":
             if hidden and self.p("opening_bribe", False) and bribe >= 1:
                 return ActionCall("offer_bribe", {"amount": bribe, "message": "For your trouble."})
-            return ActionCall("wait")
+            return ActionCall("wait", {"message": ""})
         demand = d["demands"].get(d["me"])
         if demand is not None and hidden and demand <= willing:
             return ActionCall("accept_demand")

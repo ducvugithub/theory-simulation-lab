@@ -32,7 +32,7 @@ def group(rows: list[dict[str, Any]], *keys: str) -> list[tuple[tuple, list[dict
 
 
 def llm_agent_names(cfg: dict[str, Any]) -> set[str]:
-    return {name for name, a in cfg.get("agents", {}).items() if a.get("type") == "llm"}
+    return {name for name, a in cfg.get("agents", {}).items() if a.get("type") == "llm" or "llm" in a}
 
 
 def debrief_section(rows: list[dict[str, Any]]) -> list[str]:
@@ -75,7 +75,7 @@ def usage_section(games: list[dict[str, Any]], steps: list[dict[str, Any]]) -> l
     use: dict[str, list[int]] = defaultdict(lambda: [0, 0, 0])
     for s in steps:
         for d in s.get("decisions", {}).values():
-            for a in d.get("attempts", []):
+            for a in d.get("attempts", []) + d.get("thinking", []):
                 u = use[a.get("model", "?")]
                 u[0] += 1; u[1] += a.get("input_tokens", 0); u[2] += a.get("output_tokens", 0)
     for g in games:

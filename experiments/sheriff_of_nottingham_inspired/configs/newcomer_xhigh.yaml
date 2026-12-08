@@ -1,0 +1,41 @@
+# Do LLM players form views of each other, like people do, and act on them?
+# No personalities are given: every player is the model as it is ("self persona").
+# Phase 'meet': four players play 3 games, writing a reflection on every other player
+# after each game (lessons: true carries it into the next game).
+# Phase 'newcomer': Drew leaves and Emery joins. Avery, Blake and Casey now have views on
+# each other but none on Emery. Do they treat the players they know by their notes, and
+# the newcomer differently? See "LLM inspectors, toward each trader" in the report.
+# Same as newcomer.yaml, but Haiku at effort xhigh with thinking summaries logged.
+# Paid (Claude Haiku). Game 1 first; uncomment games 2-3 after checking it (resume skips game 1).
+name: newcomer_xhigh
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+_haiku: &haiku {provider: bedrock, model: eu.anthropic.claude-haiku-5-5, aws_region: eu-north-1, max_tokens: 16000, effort: xhigh, thinking: {type: adaptive, display: summarized}}
+_persona: &persona "You are taking part in an economics experiment."
+
+agents:
+  avery: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Avery}
+  blake: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Blake}
+  casey: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Casey}
+  drew: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Drew}
+  emery: {type: llm, llm: *haiku, persona: *persona, lessons: true, display_name: Emery}
+
+phases:
+  - name: meet
+    matchups:                       # seats rotate, so the first inspector changes
+      - [avery, blake, casey, drew]
+      # - [blake, casey, drew, avery]   # game 2, after checking game 1
+      # - [casey, drew, avery, blake]   # game 3
+
+seeds: [0]
+
+debrief: >-
+  Reflect on this game. For each other player, by name: what did you learn about how
+  they play, as trader and as inspector, and how will you play against them next time?
+  Keep it to a few sentences.
+
+storage: {type: jsonl, path: results/newcomer_xhigh}

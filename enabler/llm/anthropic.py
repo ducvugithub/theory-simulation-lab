@@ -15,6 +15,7 @@ class AnthropicClient(LLMClientBase):
         self.model = cfg.get("model", self.default_model)
         self.max_tokens = cfg.get("max_tokens", 16000)
         self.effort = cfg.get("effort")
+        self.thinking = cfg.get("thinking")  # e.g. {type: adaptive, display: summarized}
         self._client = self._make_client(cfg)
 
     def _make_client(self, cfg: dict[str, Any]) -> Any:
@@ -29,6 +30,8 @@ class AnthropicClient(LLMClientBase):
         )
         if self.effort:
             kwargs["output_config"] = {"effort": self.effort}
+        if self.thinking:
+            kwargs["thinking"] = self.thinking
         if tools:
             kwargs["tools"] = [
                 {"name": t["name"], "description": t["description"],
@@ -40,7 +43,8 @@ class AnthropicClient(LLMClientBase):
         r = self._client.messages.create(**kwargs)
         text = "".join(b.text for b in r.content if b.type == "text")
         calls = [ActionCall(b.name, dict(b.input)) for b in r.content if b.type == "tool_use"]
-        return LLMResponse(text, r.model, calls, r.usage.input_tokens, r.usage.output_tokens, r.stop_reason)
+        thinking = "\n".join(b.thinking for b in r.content if b.type == "thinking" and b.thinking)
+        return LLMResponse(text, r.model, calls, r.usage.input_tokens, r.usage.output_tokens, r.stop_reason, thinking)
 
 
 @register_provider("bedrock")

@@ -276,3 +276,62 @@ def test_rule_bot_bribes_a_share_of_the_stake():
     old = RuleBased("p1", max_bribe=6)
     old.setup("rules", "seed")
     assert old._bribe({"turn": 0, "catalogue": cat, "me": "p1", "coins": {"p1": 20}}, {"wine": 1}, "apples", 1) == 6
+
+
+def test_thinking_player_plans_before_it_moves(tmp_path):
+    mock = {"provider": "mock"}
+    cfg = {
+        "name": "thinking",
+        "situation": {"type": "checkpoint", "params": {"rounds": 2}},
+        "agents": {
+            "avery": {"type": "thinking_llm", "llm": mock, "lessons": True, "display_name": "Avery"},
+            "blake": {"type": "rule_based", "lie_rate": 0.5, "max_bribe": 3, "inspect_rate": 0.3, "min_bribe": 2},
+            "casey": {"type": "rule_based", "lie_rate": 0.0, "inspect_rate": 0.5},
+        },
+        "matchups": [["avery", "blake", "casey"]],
+        "seeds": [0],
+        "debrief": "Reflect on this game.",
+        "storage": {"type": "jsonl", "path": "unused"},
+    }
+    path = _config(tmp_path, cfg)
+    assert run_experiment(path, SITUATIONS, AGENTS)["ran"] == 1
+    storage = JsonlStorage(tmp_path / "results")
+    steps = [d for s in storage.load_steps() for a, d in s["decisions"].items() if a == "Avery"]
+    thought = [t["step"] for d in steps for t in d.get("thinking", [])]
+    turns = 6  # 3 players x 2 rounds
+    assert thought.count("game_plan") == 1 and thought.count("revise_plan") == 1
+    assert thought.count("read_bags") == 2                       # inspector twice
+    assert thought.count("market_plan") == thought.count("pack_plan") == turns - 2
+    assert thought.count("assess_leader") == turns
+    assert thought.index("game_plan") == 0
+    # the plans are in the move prompt, and the debrief asks for the strategy note
+    assert any("Your plans so far:" in d["prompt"] for d in steps)
+    game = storage.load_games()[0]
+    assert "Avery" in game["debriefs"] and "Avery" in game["debrief_usage"]
+
+
+def test_every_probe_builds_and_versions_differ():
+    from experiments.sheriff_of_nottingham_inspired.probes.builder import render
+    from experiments.sheriff_of_nottingham_inspired.probes.situations import probes
+
+    for p in probes():
+        texts = []
+        for label, (_, s) in p.versions().items():
+            rules, obs = render(s)
+            assert "only by finishing first" in rules
+            assert obs.legal_actions, (p.id, label)
+            texts.append(obs.text)
+        assert len(set(texts)) == len(texts), f"{p.id}: two versions render the same prompt"
+
+
+def test_probe_builder_plays_scripted_turns():
+    from experiments.sheriff_of_nottingham_inspired.probes.builder import build
+
+    s = {"players": ["Avery", "Blake", "Casey", "Drew"],
+         "history": [{"Drew": {"bag": {"apples": 2, "wine": 1}, "declare": "apples",
+                               "open": {"offer_bribe": {"amount": 4}}},
+                      "moves": [{"inspector": {"inspect": {"players": ["Drew"]}}}]}],
+         "now": {}, "stop": {"who": "Casey", "stage": "pack"}}
+    game, who = build(s)
+    assert who == "Casey" and game.turn_index == 1 and game.stage == "pack"
+    assert game.coins["Drew"] == 16 and game.coins["Avery"] == 24  # wine fine paid to the inspector

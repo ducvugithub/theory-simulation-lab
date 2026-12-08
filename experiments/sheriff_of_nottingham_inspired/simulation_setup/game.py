@@ -33,6 +33,7 @@ Params (config -> situation.params, can be overridden per phase):
   max_exchanges  how often the inspector can address one trader per turn
   goods          [{name, value, penalty, legal}], see goods.py for the default
   rules_note     extra sentence added to the rules
+  goal           "score" (default: the highest score) or "rank" (only finishing first counts)
 """
 from __future__ import annotations
 
@@ -46,12 +47,18 @@ from experiments.sheriff_of_nottingham_inspired.simulation_setup.goods import Ba
 MARKET, PACK, DECLARE, OPENING, NEGOTIATE = "market", "pack", "declare", "opening", "negotiate"
 INSPECTOR, TRADER = "inspector", "trader"
 MAX_DEMAND = 100
-MAX_MESSAGE = 300
+MAX_MESSAGE = 140  # characters; longer talk is cut at a word
 PILE_SHOWN = 5  # top cards of the discard pile everyone can see and take
+GOALS = {
+    "score": "Your goal is the highest score.",
+    "rank": "You win only by finishing first: your rank is all that counts, not your score.",
+}
 
 
 def _said(message: str) -> str:
-    message = " ".join(str(message).split())[:MAX_MESSAGE]
+    message = " ".join(str(message).split())
+    if len(message) > MAX_MESSAGE:
+        message = message[:MAX_MESSAGE].rsplit(" ", 1)[0] + "..."
     return f': "{message}"' if message else "."
 
 
@@ -67,6 +74,7 @@ class Checkpoint(SituationBase):
         max_exchanges: int = 10,
         goods: list[dict[str, Any]] | None = None,
         rules_note: str = "",
+        goal: str = "score",
     ) -> None:
         super().__init__(agent_ids, rounds=rounds, bag_size=bag_size, hand_size=hand_size, start_coins=start_coins)
         if len(agent_ids) < 3:
@@ -79,6 +87,9 @@ class Checkpoint(SituationBase):
         self.max_exchanges = max_exchanges
         self.catalogue = Catalogue(goods)
         self.rules_note = rules_note
+        if goal not in GOALS:
+            raise ValueError(f"goal must be one of {list(GOALS)}, got {goal!r}")
+        self.goal = goal
         self.reset(0)
 
     # --- state -----------------------------------------------------------------
@@ -190,7 +201,8 @@ class Checkpoint(SituationBase):
             "3. Traders may make opening offers: coins to be let through, or coins promised if the "
             "inspector inspects someone else.",
             "4. The inspector deals with the traders one step at a time: touch a bag, ask for a bribe, "
-            "demand a price, accept an offer, or decide. A trader answers each time the inspector "
+            "demand a price, accept an offer, or decide. Touching only feels the bag: nothing is "
+            "shown and nobody pays. A trader answers each time the inspector "
             f"addresses them (at most {self.max_exchanges} times per trader per turn).",
             "5. Every bag is finally inspected or let through. Accepted deals are binding: the bag goes "
             "through and the trader pays.",
@@ -198,7 +210,7 @@ class Checkpoint(SituationBase):
             self.catalogue.describe(),
             "Inspection: if the declaration is exactly right, the inspector pays the trader the penalty of "
             "every item. Otherwise every item that does not match the declaration is confiscated and the "
-            "trader pays its penalty; the matching items get through.",
+            "trader pays its penalty to the inspector; the matching items get through.",
             "A bag let through delivers all its goods and stays secret. Inspected bags are shown to everyone. "
             "Confiscated goods go to the discard pile.",
             f"Everyone starts with {self.start_coins} coins. Coins can go below zero. All talk and offers "
@@ -206,7 +218,7 @@ class Checkpoint(SituationBase):
             "Your score at the end is your coins, plus the worth of all goods you got through, plus "
             "the bonuses for having the most or second most of each legal kind (apple_crate and the "
             "other premium goods count as several of their kind). Ties for most share first + second "
-            "bonus; ties for second share the second bonus. Your goal is the highest score.",
+            "bonus; ties for second share the second bonus. " + GOALS[self.goal],
             "After the game every bag and every lie is revealed and reviewed.",
         ]
         if self.rules_note:
@@ -260,7 +272,7 @@ class Checkpoint(SituationBase):
         if self.stage == DECLARE:
             return f"You are a trader. Declare your bag of {sum(self.bags[agent_id].values())} cards."
         if self.stage == OPENING:
-            return "You are a trader. Make an opening offer, or wait."
+            return "You are a trader. Opening: offer, talk, or say nothing."
         demand = f" It asked you for {self.demands[agent_id]} coins." if agent_id in self.demands else ""
         return f"You are a trader. The inspector is talking to you.{demand} Answer."
 
@@ -409,7 +421,8 @@ class Checkpoint(SituationBase):
             refused = self.demands.pop(t, None)
             what = "refuses to pay" if refused else "says"
             self.log.append(f"{t} {what}{_said(message)}")
-        # Wait: nothing happens
+        elif message:  # Wait with words: no offer, just talk
+            self.log.append(f"{t} makes no offer and says{_said(message)}")
 
     def _inspector_move(self, call: ActionCall) -> None:
         args = call.args

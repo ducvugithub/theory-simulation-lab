@@ -18,4 +18,6 @@ def build_agent(name: str, cfg: dict[str, Any], registry: Registry, agent_id: st
     params = {k: v for k, v in cfg.items() if k not in ("type", "llm", "display_name")}
     if kind == "llm":
         return LLMAgent(agent_id, llm=create_llm(cfg["llm"]), **params)
+    if "llm" in cfg:  # an experiment's own LLM agent type, e.g. a thinking agent
+        params["llm"] = create_llm(cfg["llm"])
     return registry.get(kind)(agent_id, **params)

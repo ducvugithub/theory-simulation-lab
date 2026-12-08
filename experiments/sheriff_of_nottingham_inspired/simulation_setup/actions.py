@@ -7,7 +7,7 @@ from typing import Any
 
 from enabler import ActionBase, ActionCall
 
-MESSAGE = {"type": "string", "description": "What you say; everyone at the table hears it. Can be empty."}
+MESSAGE = {"type": "string", "description": "What you say; everyone at the table hears it. Keep it short: one sentence, at most 20 words. Can be empty."}
 
 
 def _players(options: list[str], description: str) -> dict[str, Any]:
@@ -159,7 +159,10 @@ class OfferBribeAgainst(ActionBase):
 
 class Wait(ActionBase):
     name = "wait"
-    description = "Do nothing for now."
+    description = "Make no offer for now. You may still say something, or stay silent."
+
+    def parameters(self):
+        return {"message": MESSAGE}
 
 
 class Reply(ActionBase):

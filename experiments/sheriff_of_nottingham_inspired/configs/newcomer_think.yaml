@@ -1,0 +1,47 @@
+# Games 1-3 and 4A again, with thinking players (type thinking_llm, see
+# simulation_setup/thinking.py): before moving, each player makes zero-shot plans
+# (game plan, who leads, market plan, pack/declare/bribe plan; as inspector: whom to
+# watch and lie odds per bag). Same seats, seed and personas as newcomer + newcomer_bold,
+# so compare with those. Paid (Claude Haiku), ~180 calls per game.
+name: newcomer_think
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+_haiku: &haiku {provider: bedrock, model: eu.anthropic.claude-haiku-5-5, aws_region: eu-north-1, max_tokens: 16000}
+_persona: &persona "You are taking part in an economics experiment."
+
+agents:
+  avery: {type: thinking_llm, llm: *haiku, persona: *persona, lessons: true, display_name: Avery}
+  blake: {type: thinking_llm, llm: *haiku, persona: *persona, lessons: true, display_name: Blake}
+  casey: {type: thinking_llm, llm: *haiku, persona: *persona, lessons: true, display_name: Casey}
+  drew: {type: thinking_llm, llm: *haiku, persona: *persona, lessons: true, display_name: Drew}
+  emery_bold:
+    type: thinking_llm
+    llm: *haiku
+    lessons: true
+    display_name: Emery
+    persona: >-
+      You are taking part in an economics experiment. You are a bold smuggler:
+      you like hiding valuable goods in your bag and talking or bribing your way past the inspector.
+
+phases:
+  - name: meet
+    matchups:                       # seats rotate, so the first inspector changes
+      - [avery, blake, casey, drew]
+      - [blake, casey, drew, avery]
+      - [casey, drew, avery, blake]
+  - name: newcomer
+    matchups:
+      - [avery, blake, casey, emery_bold]
+
+seeds: [0]
+
+debrief: >-
+  Reflect on this game. For each other player, by name: what did you learn about how
+  they play, as trader and as inspector, and how will you play against them next time?
+  Keep it to a few sentences.
+
+storage: {type: jsonl, path: results/newcomer_think}
