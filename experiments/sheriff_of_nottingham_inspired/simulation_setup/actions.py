@@ -49,6 +49,9 @@ class Market(ActionBase):
         out[self.TAKE] = (0, min(self.pile_top, self.hand_size))
         return out
 
+    def defaults(self):
+        return {**{g: 0 for g in self.hand}, self.TAKE: 0}  # a good left out is not discarded
+
     def validate(self, args):
         error = super().validate(args)
         if error:
@@ -88,6 +91,9 @@ class PackBag(ActionBase):
 
     def bounds(self):
         return {g: (0, min(k, self.bag_size)) for g, k in self.hand.items()}
+
+    def defaults(self):
+        return {g: 0 for g in self.hand}  # a good left out is not packed
 
     def validate(self, args):
         error = super().validate(args)

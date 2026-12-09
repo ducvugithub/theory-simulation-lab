@@ -43,12 +43,19 @@ class ActionBase:
         since strict tool schemas reject minimum/maximum; checked in `validate`."""
         return {}
 
+    def defaults(self) -> dict[str, Any]:
+        """Values filled in for arguments a model leaves out (e.g. counts of 0, an empty
+        message). `validate` writes them into `args` in place, so the game sees them too."""
+        return {"message": ""} if "message" in self.parameters() else {}
+
     def validate(self, args: dict[str, Any]) -> str | None:
         """Return an error message, or None if the arguments are legal.
 
         The default checks names, types, enums and bounds; override for game rules.
         """
         props = self.parameters()
+        for key, value in self.defaults().items():
+            args.setdefault(key, value)
         missing, extra = set(props) - set(args), set(args) - set(props)
         if missing:
             return f"{self.name}: missing arguments {sorted(missing)}"
@@ -69,6 +76,7 @@ class ActionBase:
         for key, (lo, hi) in self.bounds().items():
             note = f"Whole number from {lo} to {hi}."
             props[key]["description"] = f"{props[key].get('description', '')} {note}".strip()
+            props[key]["minimum"], props[key]["maximum"] = lo, hi
         return {
             "name": self.name,
             "description": self.description,

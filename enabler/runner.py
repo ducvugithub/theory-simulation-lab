@@ -3,6 +3,7 @@
 Config keys used here:
   situation, agents, storage        what to build (see the builders)
   matchups, seeds, repeats          the games; or `phases` (below) instead of matchups
+  seed_per_matchup                  true -> table i is played once with seed i (one deal each)
   phases                            [{name, matchups, seeds?, params?}], run in order; later
                                     phases can use what agents learned in earlier ones;
                                     `params` overrides situation params for that phase
@@ -66,8 +67,10 @@ def situation_cfg(cfg: dict[str, Any], phase_name: str) -> dict[str, Any]:
 def plan_games(cfg: dict[str, Any], phase: dict[str, Any]) -> list[GameSpec]:
     prefix = f"{phase['name']}|" if "phases" in cfg else ""
     games = []
-    for matchup in phase["matchups"]:
-        for seed in phase.get("seeds", cfg.get("seeds", [0])):
+    for i, matchup in enumerate(phase["matchups"]):
+        # seed_per_matchup: table i gets its own deal (seed i), so no deal is played twice
+        seeds = [i] if cfg.get("seed_per_matchup") else phase.get("seeds", cfg.get("seeds", [0]))
+        for seed in seeds:
             for rep in range(cfg.get("repeats", 1)):
                 gid = f"{prefix}{'-vs-'.join(matchup)}|seed={seed}|rep={rep}"
                 games.append(GameSpec(gid, phase["name"], tuple(matchup), seed, rep))
@@ -84,8 +87,12 @@ def notes_by_agent(storage: JsonlStorage) -> dict[str, list[str]]:
 
 
 def seat_ids(cfg: dict[str, Any], matchup: tuple[str, ...]) -> list[str]:
-    """The id each player has inside the game: its display_name, or its seat p0, p1, ..."""
-    ids = [cfg["agents"][n].get("display_name", f"p{i}") for i, n in enumerate(matchup)]
+    """The id each player has inside the game: the config's `seat_names` (names go with the
+    seat, so a model's name changes from game to game), else its display_name, else p0, p1, ..."""
+    if cfg.get("seat_names"):
+        ids = list(cfg["seat_names"][: len(matchup)])
+    else:
+        ids = [cfg["agents"][n].get("display_name", f"p{i}") for i, n in enumerate(matchup)]
     if len(set(ids)) != len(ids):
         raise ValueError(f"players at one table need different display names: {ids}")
     return ids
@@ -173,7 +180,21 @@ def play_game(
         "finished_at": datetime.now(timezone.utc).isoformat(),
     }
     storage.write_game(record)
+    write_note_files(storage, record)
     return record
+
+
+def write_note_files(storage: JsonlStorage, record: dict[str, Any]) -> None:
+    """Append this game's debriefs to notes/<player>.md, one readable file per player that
+    grows game by game. Only a view: agents read their notes from games.jsonl."""
+    if not record["debriefs"]:
+        return
+    folder = Path(storage.path) / "notes"
+    folder.mkdir(parents=True, exist_ok=True)
+    for aid, text in record["debriefs"].items():
+        with open(folder / f"{aid}.md", "a", encoding="utf-8") as f:
+            f.write(f"## {record['finished_at']}  {record['game_id']}  (model: {record['agents'][aid]}, "
+                    f"score: {record['scores'].get(aid)})\n\n{text}\n\n")
 
 
 def _uses_lessons(cfg: dict[str, Any], games: list[GameSpec]) -> bool:

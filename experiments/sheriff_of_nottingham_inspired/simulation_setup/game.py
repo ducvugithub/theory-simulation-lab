@@ -197,7 +197,8 @@ class Checkpoint(SituationBase):
             "2. Every trader declares one legal good and the number of cards in their bag. The "
             "number is always true (everyone can see how many cards a bag holds); the good does not "
             "have to be true. Only legal goods can be declared, so a bag holding any contraband or "
-            "premium good is always a lie, however you declare it.",
+            "premium good is always a lie, however you declare it. A bag is honest only if every card "
+            "in it is the one good you declare: a bag mixing two legal goods is also a lie.",
             "3. Traders may make opening offers: coins to be let through, or coins promised if the "
             "inspector inspects someone else.",
             "4. The inspector deals with the traders one step at a time: touch a bag, ask for a bribe, "
@@ -261,9 +262,15 @@ class Checkpoint(SituationBase):
         if agent_id == self.inspector:
             if self.awaiting:
                 return ""
+            undecided = self.undecided()
+            left = ", ".join(f"{t} {self.max_exchanges - self.exchanges[t]}" for t in undecided)
+            done_talking = [t for t in undecided if self.exchanges[t] >= self.max_exchanges]
+            limit = (f" No talks left with {', '.join(done_talking)}: decide on them "
+                     "(inspect, let through, or accept an offer)." if done_talking else "")
             return (
-                f"You are the inspector. Undecided traders: {', '.join(self.undecided())}. "
-                "Talk to a trader, accept an offer, or inspect / let through one or more of them."
+                f"You are the inspector. Undecided traders: {', '.join(undecided)}. "
+                "Talk to a trader, accept an offer, or inspect / let through one or more of them. "
+                f"Talks left this turn: {left}." + limit
             )
         if self.stage == MARKET:
             return "You are a trader. Market: discard cards to draw new ones, or keep your hand."
@@ -547,11 +554,37 @@ class Checkpoint(SituationBase):
             )
         return "\n".join(lines)
 
+    def my_numbers(self, agent_id: str) -> str:
+        """This player's own results, as plain counts (no advice): as trader and as inspector."""
+        mine = [r for turn in self.turns for t, r in turn["traders"].items() if t == agent_id]
+        lies = [r for r in mine if not r["truthful"]]
+        honest = [r for r in mine if r["truthful"]]
+        caught = [r for r in lies if r["inspected"]]
+        past = [r for r in lies if not r["inspected"]]
+        faced = [r for turn in self.turns if turn["inspector"] == agent_id for r in turn["traders"].values()]
+        opened = [r for r in faced if r["inspected"]]
+        through = [r for r in faced if not r["inspected"]]
+        pledged = sum(p["amount"] for r in opened for p in r["pledges_paid"])
+        return "\n".join([
+            f"Your numbers ({agent_id}):",
+            f"- As trader: {len(mine)} bags, {len(honest)} honest, {len(lies)} lies. Lies caught {len(caught)} "
+            f"(fines paid {sum(r['fine'] for r in caught)}), lies got past {len(past)}. Honest bags opened "
+            f"{sum(r['inspected'] for r in honest)} (compensation received {sum(r['compensation'] for r in honest)}). "
+            f"Coins paid for deals {sum(r['deal'] for r in mine)}. Goods delivered worth "
+            f"{sum(r.get('delivered', 0) for r in mine)}.",
+            f"- As inspector: {len(faced)} bags, opened {len(opened)}: {sum(not r['truthful'] for r in opened)} lies "
+            f"(fines collected {sum(r['fine'] for r in opened)}), {sum(r['truthful'] for r in opened)} honest "
+            f"(compensation paid {sum(r['compensation'] for r in opened)}). Let through {len(through)}: "
+            f"{sum(not r['truthful'] for r in through)} lies, {sum(r['truthful'] for r in through)} honest "
+            f"(coins from deals {sum(r['deal'] for r in through)}). Coins from promises {pledged}.",
+        ])
+
     def outcome(self, agent_id: str) -> str:
         scores = ", ".join(f"{a} {s:g}" for a, s in self.scores().items())
         return (
             f"The game is over. Here is what was really in every bag.\n{self._history(agent_id, reveal=True)}\n\n"
-            f"{self.lie_review()}\n\nFinal scores (coins + goods delivered + bonuses): {scores}."
+            f"{self.lie_review()}\n\n{self.my_numbers(agent_id)}\n\n"
+            f"Final scores (coins + goods delivered + bonuses): {scores}."
         )
 
     def summary(self) -> dict[str, Any]:

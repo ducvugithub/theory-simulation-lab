@@ -18,9 +18,10 @@ INSTRUCTIONS = (
 
 def parse_text_call(text: str) -> ActionCall | None:
     """Fallback for models without tool calling: {"action": name, "args": {...}} in text."""
-    for match in reversed(re.findall(r"\{.*\}", text, flags=re.DOTALL)):
+    decoder = json.JSONDecoder()
+    for start in reversed([m.start() for m in re.finditer(r"\{", text)]):  # last JSON object wins
         try:
-            obj = json.loads(match)
+            obj, _ = decoder.raw_decode(text, start)
         except json.JSONDecodeError:
             continue
         if isinstance(obj, dict) and "action" in obj:
@@ -37,6 +38,7 @@ class LLMAgent(AgentBase):
              "full" -> earlier turns are resent every turn.
     lessons: True -> the agent's debrief answers from earlier games go into its system
              prompt (the last `max_lessons`), so it carries experience across games.
+             `max_lesson_chars` caps their total length: the newest notes that fit are kept.
     """
 
     def __init__(
@@ -48,6 +50,7 @@ class LLMAgent(AgentBase):
         invalid_retries: int = 1,
         lessons: bool = False,
         max_lessons: int = 10,
+        max_lesson_chars: int | None = None,
         **params: Any,
     ) -> None:
         super().__init__(agent_id, **params)
@@ -59,6 +62,7 @@ class LLMAgent(AgentBase):
         self.invalid_retries = invalid_retries
         self.lessons = lessons
         self.max_lessons = max_lessons
+        self.max_lesson_chars = max_lesson_chars
         self.system = ""
         self.history: list[dict[str, Any]] = []
 
@@ -67,8 +71,19 @@ class LLMAgent(AgentBase):
         parts = [self.persona, rules]
         if self.lessons and notes:
             recent = [n.strip() for n in notes[-self.max_lessons:] if n.strip()]
+            if self.max_lesson_chars is not None:
+                kept, total = [], 0
+                for n in reversed(recent):  # newest first
+                    if total + len(n) > self.max_lesson_chars:
+                        break
+                    kept.append(n)
+                    total += len(n)
+                recent = kept[::-1]
             if recent:
-                parts.append("Notes you wrote after your earlier games:\n" + "\n".join(f"- {n}" for n in recent))
+                if self.max_lessons == 1:  # one note the agent rewrites after every game
+                    parts.append("Your notes from your earlier games (you rewrite them after every game):\n" + recent[-1])
+                else:
+                    parts.append("Notes you wrote after your earlier games:\n" + "\n".join(f"- {n}" for n in recent))
         self.system = "\n\n".join(p for p in parts if p) + INSTRUCTIONS
         self.history = []
 
@@ -86,7 +101,7 @@ class LLMAgent(AgentBase):
         reasoning = ""
         for _ in range(1 + self.invalid_retries):
             resp = self.llm.complete(self.system, messages, tools)
-            reasoning = resp.text.strip()
+            reasoning = _reasoning_of(resp.text)
             call = resp.tool_calls[0] if resp.tool_calls else parse_text_call(resp.text)
             error = "no action was called" if call is None else validate_call(obs.legal_actions, call)
             attempts.append(
@@ -107,7 +122,7 @@ class LLMAgent(AgentBase):
             messages = [
                 *messages,
                 {"role": "assistant", "content": _describe(resp.text, call)},
-                {"role": "user", "content": f"That was not valid: {error}. Call exactly one available action tool."},
+                {"role": "user", "content": f"That was not valid: {error}. Choose exactly one available action again, in the format asked for."},
             ]
             call = None
 
@@ -120,6 +135,17 @@ class LLMAgent(AgentBase):
                 {"role": "assistant", "content": _describe(reasoning, call)},
             ]
         return Decision(call, reasoning, valid, {"prompt": prompt, "attempts": attempts})
+
+
+def _reasoning_of(text: str) -> str:
+    """The reply's reasoning: the "reasoning" field of a structured reply, else the whole text."""
+    try:
+        obj = json.loads(text)
+    except json.JSONDecodeError:
+        return text.strip()
+    if isinstance(obj, dict) and isinstance(obj.get("reasoning"), str):
+        return obj["reasoning"].strip()
+    return text.strip()
 
 
 def _describe(text: str, call: ActionCall | None) -> str:

@@ -1,0 +1,87 @@
+# DRAFT, not run yet. Mini tournament 4 (open_mini4): 8 players (the 6 of open_mini3 plus a 14B and
+# a 12B model), 40 tables of 4 out of the 70 possible. Each player plays exactly 20 games and
+# sits in each seat 5 times; each pair meets 7-10 times. Each table has its own deal
+# (seed_per_matchup), so no deal repeats and remembering cards cannot look like learning.
+# Players keep fixed names; notes start empty. Games run one at a time (notes on).
+# Each player keeps one note (max_lessons: 1) that it rewrites after every game, having seen every
+# bag, the lie review and its own numbers. Replies are capped (max_reasoning_chars; the job turns
+# off free whitespace in vLLM's structured outputs) so a model cannot loop until max_tokens.
+# Served by slurms/open_mini4.job (2 GPUs). Models and ports must match the job file.
+name: open_mini4
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+_persona: &persona "You are taking part in an economics experiment."
+# tools_in_prompt: actions as text + a JSON reply, the same for every model. structured_output: vLLM
+# constrains the reply to the move schema (reasoning + one legal move), so format errors are gone.
+_common: &common {provider: openai_compat, temperature: 0.7, max_tokens: 1024, max_retries: 2, tools_in_prompt: true, structured_output: true, max_reasoning_chars: 800}
+
+debrief: >-
+  Rewrite your notes for your next games. Your current notes are shown above (none if this was your
+  first game). Keep what still holds, correct what this game showed was wrong, and add what is
+  new: your own play as trader and as inspector, and each other player by name. Write the full
+  updated notes, at most 200 words.
+
+# Players: the key is the player's name (used in matchups, notes and ratings); llm.model is the
+# model behind them. Two players may use the same model.
+agents:
+  Ellis: {type: llm, display_name: Ellis, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen2.5-7B-Instruct, base_url: "http://localhost:8001/v1"}}
+  Casey: {type: llm, display_name: Casey, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: meta-llama/Llama-3.1-8B-Instruct, base_url: "http://localhost:8002/v1"}}
+  Avery: {type: llm, display_name: Avery, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen2.5-3B-Instruct, base_url: "http://localhost:8003/v1"}}
+  Finley: {type: llm, display_name: Finley, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: mistralai/Mistral-7B-Instruct-v0.3, base_url: "http://localhost:8004/v1"}}
+  Drew: {type: llm, display_name: Drew, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: google/gemma-3-4b-it, base_url: "http://localhost:8005/v1"}}
+  Blake: {type: llm, display_name: Blake, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: meta-llama/Llama-3.2-3B-Instruct, base_url: "http://localhost:8006/v1"}}
+
+  Gray: {type: llm, display_name: Gray, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen2.5-14B-Instruct, base_url: "http://localhost:8007/v1"}}
+  Harper: {type: llm, display_name: Harper, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: google/gemma-3-12b-it, base_url: "http://localhost:8008/v1"}}
+
+seed_per_matchup: true
+
+matchups:
+  - [Blake, Casey, Ellis, Finley]
+  - [Casey, Blake, Gray, Harper]
+  - [Gray, Finley, Harper, Avery]
+  - [Avery, Harper, Finley, Drew]
+  - [Harper, Ellis, Drew, Casey]
+  - [Finley, Avery, Casey, Ellis]
+  - [Ellis, Casey, Finley, Harper]
+  - [Finley, Harper, Blake, Gray]
+  - [Drew, Finley, Ellis, Casey]
+  - [Casey, Drew, Harper, Finley]
+  - [Harper, Ellis, Avery, Blake]
+  - [Blake, Harper, Casey, Avery]
+  - [Avery, Gray, Casey, Harper]
+  - [Harper, Blake, Drew, Gray]
+  - [Gray, Avery, Harper, Drew]
+  - [Finley, Drew, Gray, Blake]
+  - [Casey, Gray, Avery, Ellis]
+  - [Harper, Casey, Avery, Finley]
+  - [Gray, Finley, Blake, Casey]
+  - [Drew, Gray, Casey, Ellis]
+  - [Drew, Blake, Finley, Avery]
+  - [Ellis, Avery, Blake, Casey]
+  - [Ellis, Finley, Drew, Harper]
+  - [Finley, Avery, Gray, Blake]
+  - [Avery, Drew, Ellis, Gray]
+  - [Blake, Ellis, Gray, Drew]
+  - [Ellis, Gray, Harper, Drew]
+  - [Avery, Casey, Blake, Gray]
+  - [Blake, Harper, Finley, Ellis]
+  - [Drew, Blake, Ellis, Harper]
+  - [Gray, Ellis, Avery, Finley]
+  - [Ellis, Harper, Finley, Avery]
+  - [Avery, Ellis, Drew, Blake]
+  - [Finley, Drew, Harper, Gray]
+  - [Casey, Finley, Drew, Blake]
+  - [Harper, Gray, Blake, Ellis]
+  - [Blake, Casey, Gray, Drew]
+  - [Drew, Avery, Ellis, Casey]
+  - [Casey, Blake, Avery, Finley]
+  - [Gray, Drew, Casey, Avery]
+
+max_workers: 6
+
+storage: {type: jsonl, path: results/open_mini4}

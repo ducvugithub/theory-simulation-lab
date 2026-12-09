@@ -335,3 +335,80 @@ def test_probe_builder_plays_scripted_turns():
     game, who = build(s)
     assert who == "Casey" and game.turn_index == 1 and game.stage == "pack"
     assert game.coins["Drew"] == 16 and game.coins["Avery"] == 24  # wine fine paid to the inspector
+
+
+def test_left_out_counts_and_message_default_to_zero_and_empty():
+    from experiments.sheriff_of_nottingham_inspired.simulation_setup.actions import Market, PackBag
+    from enabler.agents.llm_agent import parse_text_call
+
+    pack = PackBag({"apples": 2, "silk": 1}, bag_size=5)
+    args = {"apples": 2}
+    assert pack.validate(args) is None and args == {"apples": 2, "silk": 0}
+    market = Market({"apples": 2, "silk": 1}, most=5, hand_size=6, pile_top=0)
+    args = {"silk": 1}
+    assert market.validate(args) is None and args["apples"] == 0 and args[Market.TAKE] == 0
+    call = parse_text_call('Hmm {not json}. {"action": "pack_bag", "args": {"apples": 1}}')
+    assert call.name == "pack_bag" and call.args == {"apples": 1}
+
+
+def test_structured_move_schema_allows_only_legal_moves():
+    import json
+
+    jsonschema = pytest.importorskip("jsonschema")
+    from enabler.agents.llm_agent import _reasoning_of, parse_text_call
+    from enabler.llm.openai_compat import move_schema
+
+    game = Checkpoint(["Avery", "Blake", "Casey"], rounds=1)
+    game.reset(0)
+    trader = next(a for a in game.active_agents())
+    tools = [a.to_tool() for a in game.observe(trader).legal_actions]
+    schema = move_schema(tools)
+    hand = game.hands[trader]
+    good = next(iter(hand))
+    reply = {"reasoning": "keep it", "move": {"action": "market", "args": {g: 0 for g in hand} | {A.Market.TAKE: 0}}}
+    jsonschema.validate(reply, schema)
+    bad = json.loads(json.dumps(reply))
+    bad["move"]["args"][good] = 99  # more than the bounds allow
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(bad, schema)
+    bad["move"] = {"action": "inspect", "args": {}}  # not an available action now
+    with pytest.raises(jsonschema.ValidationError):
+        jsonschema.validate(bad, schema)
+    text = json.dumps(reply)
+    assert parse_text_call(text).name == "market"
+    assert _reasoning_of(text) == "keep it"
+
+
+def test_lesson_notes_are_capped_newest_first():
+    from enabler.agents.llm_agent import LLMAgent
+    from enabler.llm.mock import MockClient
+
+    agent = LLMAgent("Avery", MockClient({"model": "mock"}), lessons=True, max_lesson_chars=25)
+    agent.setup("rules", seed="0", notes=["old note " * 5, "middle note", "newest note"])
+    assert "newest note" in agent.system and "middle note" in agent.system
+    assert "old note" not in agent.system
+
+
+def test_outcome_has_own_numbers_and_reasoning_cap():
+    from enabler.llm.openai_compat import move_schema
+
+    game = Checkpoint(["Avery", "Blake", "Casey"], rounds=1)
+    game.reset(1)
+    rng = random.Random(0)
+    while not game.done:
+        game.step({a: rng.choice(game.observe(a).legal_actions).random_call(rng) for a in game.active_agents()})
+    text = game.outcome("Blake")
+    assert "Your numbers (Blake):" in text and "As trader: 2 bags" in text and "As inspector: 2 bags" in text
+    tools = [{"name": "wait", "description": "", "parameters": {"type": "object", "properties": {}}}]
+    assert move_schema(tools, 800)["properties"]["reasoning"]["maxLength"] == 800
+    assert "maxLength" not in move_schema(tools)["properties"]["reasoning"]
+
+
+def test_single_rewritten_note():
+    from enabler.agents.llm_agent import LLMAgent
+    from enabler.llm.mock import MockClient
+
+    agent = LLMAgent("Avery", MockClient({"model": "mock"}), lessons=True, max_lessons=1)
+    agent.setup("rules", seed="0", notes=["first note", "rewritten note"])
+    assert "rewritten note" in agent.system and "first note" not in agent.system
+    assert "you rewrite them after every game" in agent.system
