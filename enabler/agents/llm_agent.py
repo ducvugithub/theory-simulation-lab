@@ -39,6 +39,8 @@ class LLMAgent(AgentBase):
     lessons: True -> the agent's debrief answers from earlier games go into its system
              prompt (the last `max_lessons`), so it carries experience across games.
              `max_lesson_chars` caps their total length: the newest notes that fit are kept.
+             `max_note_words` cuts each debrief answer to that many words (models ignore
+             length limits given only in the question).
     """
 
     def __init__(
@@ -51,6 +53,7 @@ class LLMAgent(AgentBase):
         lessons: bool = False,
         max_lessons: int = 10,
         max_lesson_chars: int | None = None,
+        max_note_words: int | None = None,
         **params: Any,
     ) -> None:
         super().__init__(agent_id, **params)
@@ -63,6 +66,7 @@ class LLMAgent(AgentBase):
         self.lessons = lessons
         self.max_lessons = max_lessons
         self.max_lesson_chars = max_lesson_chars
+        self.max_note_words = max_note_words
         self.system = ""
         self.history: list[dict[str, Any]] = []
 
@@ -90,7 +94,12 @@ class LLMAgent(AgentBase):
     def debrief(self, outcome: str, question: str) -> str:
         resp = self.llm.complete(self.system, [{"role": "user", "content": f"{outcome}\n\n{question}"}])
         self.last_usage = {"model": resp.model, "input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens}
-        return resp.text.strip()
+        text = resp.text.strip()
+        if self.max_note_words is not None:
+            words = list(re.finditer(r"\S+", text))
+            if len(words) > self.max_note_words:
+                text = text[: words[self.max_note_words - 1].end()] + " [cut]"
+        return text
 
     def act(self, obs: Observation) -> Decision:
         tools = [a.to_tool() for a in obs.legal_actions]

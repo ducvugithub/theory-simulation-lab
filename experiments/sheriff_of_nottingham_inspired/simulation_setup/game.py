@@ -277,7 +277,22 @@ class Checkpoint(SituationBase):
         if self.stage == PACK:
             return "You are a trader. Pack your bag."
         if self.stage == DECLARE:
-            return f"You are a trader. Declare your bag of {sum(self.bags[agent_id].values())} cards."
+            bag = self.bags[agent_id]
+            count = sum(bag.values())
+            lines = []
+            for good in self.catalogue.legal:
+                found = self.catalogue.inspect(bag, good, count)
+                if found.truthful:
+                    fate = f"true; the inspector would pay you {found.compensation}"
+                else:
+                    fate = f"false; {bag_text(found.confiscated)} confiscated, you pay a fine of {found.fine}"
+                lines.append(f"  {count} {good}: {fate}.")
+            return (
+                f"You are a trader. Declare your bag of {count} cards. "
+                "If your bag is opened, each declaration would be:\n" + "\n".join(lines)
+                + f"\nIf your bag is let through, all of it gets through: goods worth "
+                f"{self.catalogue.value(bag)}."
+            )
         if self.stage == OPENING:
             return "You are a trader. Opening: offer, talk, or say nothing."
         demand = f" It asked you for {self.demands[agent_id]} coins." if agent_id in self.demands else ""

@@ -412,3 +412,29 @@ def test_single_rewritten_note():
     agent.setup("rules", seed="0", notes=["first note", "rewritten note"])
     assert "rewritten note" in agent.system and "first note" not in agent.system
     assert "you rewrite them after every game" in agent.system
+
+
+def test_declare_prompt_shows_what_each_declaration_would_cost():
+    game = Checkpoint(["Avery", "Blake", "Casey"], rounds=1)
+    game.reset(1)
+    rng = random.Random(0)
+    while game.stage != "declare":
+        game.step({a: rng.choice(game.observe(a).legal_actions).random_call(rng) for a in game.active_agents()})
+    trader = game.active_agents()[0]
+    game.bags[trader] = {"bread": 2, "cheese": 1}
+    text = game._prompt(trader)
+    assert "3 bread: false; 1 cheese confiscated, you pay a fine of" in text
+    assert "3 cheese: false; 2 bread confiscated" in text
+    assert "let through, all of it gets through: goods worth" in text
+    game.bags[trader] = {"bread": 2}
+    assert "2 bread: true; the inspector would pay you" in game._prompt(trader)
+
+
+def test_note_is_cut_to_max_words():
+    from enabler.agents.llm_agent import LLMAgent
+    from enabler.llm.mock import MockClient
+
+    agent = LLMAgent("Avery", MockClient({"model": "mock"}), lessons=True, max_lessons=1, max_note_words=3)
+    agent.setup("rules", seed="0")
+    agent.llm.complete = lambda *a, **k: type("R", (), {"text": "one two\nthree four five", "model": "m", "input_tokens": 0, "output_tokens": 0})()
+    assert agent.debrief("outcome", "q") == "one two\nthree [cut]"

@@ -1,4 +1,4 @@
-# DRAFT, not run yet. Mini tournament 4 (open_mini4): 8 players (the 6 of open_mini3 plus a 14B and
+# Mini tournament 4 (open_mini4): 8 players (the 6 of open_mini3 plus a 14B and
 # a 12B model), 40 tables of 4 out of the 70 possible. Each player plays exactly 20 games and
 # sits in each seat 5 times; each pair meets 7-10 times. Each table has its own deal
 # (seed_per_matchup), so no deal repeats and remembering cards cannot look like learning.
@@ -6,7 +6,7 @@
 # Each player keeps one note (max_lessons: 1) that it rewrites after every game, having seen every
 # bag, the lie review and its own numbers. Replies are capped (max_reasoning_chars; the job turns
 # off free whitespace in vLLM's structured outputs) so a model cannot loop until max_tokens.
-# Served by slurms/open_mini4.job (2 GPUs). Models and ports must match the job file.
+# Served by slurms/open_mini4.job (3 GPUs). Models and ports must match the job file.
 name: open_mini4
 
 situation:
