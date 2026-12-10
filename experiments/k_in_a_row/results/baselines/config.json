@@ -1,0 +1,45 @@
+{
+  "hash": "bd7031b39458",
+  "config": {
+    "name": "baselines",
+    "situation": {
+      "type": "k_in_a_row",
+      "params": {
+        "size": 3,
+        "k": 3
+      }
+    },
+    "agents": {
+      "random": {
+        "type": "random",
+        "display_name": "Avery"
+      },
+      "greedy": {
+        "type": "greedy",
+        "display_name": "Blake"
+      }
+    },
+    "matchups": [
+      [
+        "random",
+        "greedy"
+      ],
+      [
+        "greedy",
+        "random"
+      ]
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "max_workers": 8,
+    "storage": {
+      "type": "jsonl",
+      "path": "results/baselines"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Free dry run of the LLM path: a mock LLM (takes the first empty cell, writes "mock note")
+# with notes on, against both scripted players, as X and as O. Same agent fields as open_k3.yaml.
+name: mock_llm
+
+situation:
+  type: k_in_a_row
+  params: {size: 3, k: 3}
+
+debrief: >-
+  Rewrite your notes for your next games. Keep what still holds, correct what this game showed
+  was wrong, and add what is new. At most 150 words.
+
+agents:
+  mock: {type: llm, display_name: Casey, persona: "You are taking part in an experiment.", invalid_retries: 2, lessons: true, max_lessons: 1, llm: {provider: mock}}
+  random: {type: random, display_name: Avery}
+  greedy: {type: greedy, display_name: Blake}
+
+matchups:
+  - [mock, random]
+  - [random, mock]
+  - [mock, greedy]
+  - [greedy, mock]
+
+seeds: [0]
+
+storage: {type: jsonl, path: results/mock_llm}
