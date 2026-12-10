@@ -12,7 +12,7 @@ Script format (plain dicts):
       "goal": "rank",                                     # rules goal, see game.GOALS
       "history": [turn, ...],                             # finished turns, in order
       "now": turn,                                        # the probe turn, played up to the stop
-      "stop": {"who": "Blake", "stage": "opening"},       # market | pack | declare | opening | negotiate
+      "stop": {"who": "Blake", "stage": "opening"},       # market | pack | check | declare | opening | negotiate
       "coins": {"Blake": 12},                             # optional: set coins at the stop
       "hands": {"Blake": {...}},                          # optional: set hands at the stop
     }
@@ -45,7 +45,7 @@ from enabler import ActionCall, Observation
 from enabler.situations import validate_call
 from experiments.sheriff_of_nottingham_inspired.simulation_setup import game as G
 
-STAGES = [G.MARKET, G.PACK, G.DECLARE, G.OPENING, G.NEGOTIATE]
+STAGES = [G.MARKET, G.PACK, G.CHECK, G.DECLARE, G.OPENING, G.NEGOTIATE]
 FILLER = ["apples", "bread", "cheese", "chicken"]
 
 
@@ -136,6 +136,9 @@ def _play_turn(game: G.Checkpoint, turn: dict[str, Any], stop: dict[str, Any] | 
 
     _step(game, {t: ActionCall("pack_bag", {g: tr["bag"].get(g, 0) for g in game.hands[t]})
                  for t, tr in traders.items()})
+    if at_stop(G.CHECK):
+        return
+    _step(game, {t: ActionCall("keep_bag", {}) for t in traders})
     if at_stop(G.DECLARE):
         return
     _step(game, {t: ActionCall("declare", {"good": tr["declare"]}) for t, tr in traders.items()})

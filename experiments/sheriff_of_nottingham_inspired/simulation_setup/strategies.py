@@ -99,6 +99,8 @@ class RuleBased(AgentBase):
 
         if d["stage"] == "pack":
             return ActionCall("pack_bag", {g: bag.get(g, 0) for g in d["hand"] if d["hand"][g]})
+        if d["stage"] == "check":
+            return ActionCall("keep_bag", {})
         if d["stage"] == "declare":
             return ActionCall("declare", {"good": good})
         if d["stage"] == "opening":

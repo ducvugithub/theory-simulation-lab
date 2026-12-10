@@ -40,7 +40,7 @@ TURN_RE = re.compile(r"turn (\d+) of (\d+)\. Inspector: (\w+)")
 COINS_RE = re.compile(r"Coins: (.*?)\. Goods")
 
 
-STAGE_KEYS = [("You are a trader. Market:", "market"), ("You are a trader. Pack your bag", "pack"),
+STAGE_KEYS = [("You are a trader. Market:", "market"), ("You are a trader. Pack your bag", "pack"), ("You are a trader. Your bag holds", "check"),
               ("You are a trader. Declare your bag", "declare"), ("You are a trader. Opening", "opening"),
               ("You are a trader. Make an opening offer", "opening"),
               ("You are a trader. The inspector is talking to you", "answer"),

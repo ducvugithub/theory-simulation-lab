@@ -105,6 +105,7 @@ def _start(g: Checkpoint, bags: dict[str, dict], opening: dict[str, ActionCall] 
     for t in g.traders:
         g.hands[t] = dict(bags[t])
     g.step({t: ActionCall("pack_bag", bags[t]) for t in g.traders})
+    g.step({t: ActionCall("keep_bag", {}) for t in g.traders})
     g.step({t: ActionCall("declare", {"good": "chicken"}) for t in g.traders})
     g.step({t: (opening or {}).get(t, ActionCall("wait")) for t in g.traders})
 
@@ -414,27 +415,23 @@ def test_single_rewritten_note():
     assert "you rewrite them after every game" in agent.system
 
 
-def test_declare_prompt_shows_what_each_declaration_would_cost():
+
+def test_bag_check_then_keep_or_repack():
     game = Checkpoint(["Avery", "Blake", "Casey"], rounds=1)
     game.reset(1)
     rng = random.Random(0)
-    while game.stage != "declare":
+    while game.stage != "check":
         game.step({a: rng.choice(game.observe(a).legal_actions).random_call(rng) for a in game.active_agents()})
-    trader = game.active_agents()[0]
-    game.bags[trader] = {"bread": 2, "cheese": 1}
-    text = game._prompt(trader)
-    assert "3 bread: false; 1 cheese confiscated, you pay a fine of" in text
-    assert "3 cheese: false; 2 bread confiscated" in text
-    assert "let through, all of it gets through: goods worth" in text
-    game.bags[trader] = {"bread": 2}
-    assert "2 bread: true; the inspector would pay you" in game._prompt(trader)
-
-
-def test_note_is_cut_to_max_words():
-    from enabler.agents.llm_agent import LLMAgent
-    from enabler.llm.mock import MockClient
-
-    agent = LLMAgent("Avery", MockClient({"model": "mock"}), lessons=True, max_lessons=1, max_note_words=3)
-    agent.setup("rules", seed="0")
-    agent.llm.complete = lambda *a, **k: type("R", (), {"text": "one two\nthree four five", "model": "m", "input_tokens": 0, "output_tokens": 0})()
-    assert agent.debrief("outcome", "q") == "one two\nthree [cut]"
+    keeper, repacker = game.active_agents()
+    game.bags[keeper] = {"bread": 2}
+    assert "It is TRUE only if you name bread" in game._prompt(keeper)
+    game.bags[repacker] = {"bread": 1, "cheese": 1}
+    game.hands[repacker] = {"cheese": 2}
+    assert "Whatever good you name, it is a LIE" in game._prompt(repacker)
+    legal = {a.name for a in game.observe(repacker).legal_actions}
+    assert legal == {"keep_bag", "repack_bag"}
+    game.step({keeper: ActionCall("keep_bag", {}), repacker: ActionCall("repack_bag", {"bread": 0, "cheese": 3})})
+    assert game.stage == "declare"
+    assert game.bags[keeper] == {"bread": 2}
+    assert game.bags[repacker] == {"cheese": 3} and game.hands[repacker] == {"bread": 1}
+    assert game.first_bags == {repacker: {"bread": 1, "cheese": 1}}

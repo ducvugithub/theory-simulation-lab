@@ -44,7 +44,7 @@ from enabler import ActionCall, Observation, SituationBase, StepResult
 from experiments.sheriff_of_nottingham_inspired.simulation_setup import actions as A
 from experiments.sheriff_of_nottingham_inspired.simulation_setup.goods import Bag, Catalogue, add, bag_text
 
-MARKET, PACK, DECLARE, OPENING, NEGOTIATE = "market", "pack", "declare", "opening", "negotiate"
+MARKET, PACK, CHECK, DECLARE, OPENING, NEGOTIATE = "market", "pack", "check", "declare", "opening", "negotiate"
 INSPECTOR, TRADER = "inspector", "trader"
 MAX_DEMAND = 100
 MAX_MESSAGE = 140  # characters; longer talk is cut at a word
@@ -132,6 +132,7 @@ class Checkpoint(SituationBase):
         self.discarded: dict[str, Bag] = {}
         self.took: dict[str, list[str]] = {}
         self.bags: dict[str, Bag] = {}
+        self.first_bags: dict[str, Bag] = {}  # bags packed before a repack (only traders who repacked)
         self.declarations: dict[str, tuple[str, int]] = {}
         self.offers: dict[str, int] = {}    # open bribe offers to be let through
         self.demands: dict[str, int] = {}   # open prices named by the inspector
@@ -193,12 +194,19 @@ class Checkpoint(SituationBase):
             "this market, so a trader earlier in order may take a card first. Then every trader draws "
             f"from the deck back up to {self.hand_size} cards.",
             f"1. Every trader secretly packs a bag of 1 to {self.bag_size} cards from their hand. "
-            "Cards not packed stay in hand for later turns.",
-            "2. Every trader declares one legal good and the number of cards in their bag. The "
-            "number is always true (everyone can see how many cards a bag holds); the good does not "
-            "have to be true. Only legal goods can be declared, so a bag holding any contraband or "
-            "premium good is always a lie, however you declare it. A bag is honest only if every card "
-            "in it is the one good you declare: a bag mixing two legal goods is also a lie.",
+            "Cards not packed stay in hand for later turns. A TRUE bag holds only ONE kind of legal "
+            "good; any other mix is a LIE. After packing, the game tells each trader whether their "
+            "bag can be TRUE, and each trader may keep it or repack it once.",
+            "2. Declare. Every trader says: \"My bag has N <good>.\"\n"
+            f"   - You choose ONLY one legal good: {', '.join(self.catalogue.legal)}.\n"
+            "   - The count N is calculated automatically: the real number of cards in your bag. You "
+            "cannot lie about it.\n"
+            "   - Lying about the good is allowed.\n"
+            "   A LIE (smuggling) bag holds any card that is not the declared good, even another legal "
+            "good. For example:\n"
+            "   - Bag: 3 bread. Say \"3 bread\" -> TRUE.\n"
+            "   - Bag: 2 bread, 1 cheese. Say \"3 bread\" -> LIE (the cheese is not bread).\n"
+            "   - Bag: 2 bread, 1 silk. Say \"3 bread\" -> LIE.",
             "3. Traders may make opening offers: coins to be let through, or coins promised if the "
             "inspector inspects someone else.",
             "4. The inspector deals with the traders one step at a time: touch a bag, ask for a bribe, "
@@ -276,23 +284,10 @@ class Checkpoint(SituationBase):
             return "You are a trader. Market: discard cards to draw new ones, or keep your hand."
         if self.stage == PACK:
             return "You are a trader. Pack your bag."
+        if self.stage == CHECK:
+            return f"You are a trader. {self.bag_check(agent_id)} Keep this bag, or repack it once."
         if self.stage == DECLARE:
-            bag = self.bags[agent_id]
-            count = sum(bag.values())
-            lines = []
-            for good in self.catalogue.legal:
-                found = self.catalogue.inspect(bag, good, count)
-                if found.truthful:
-                    fate = f"true; the inspector would pay you {found.compensation}"
-                else:
-                    fate = f"false; {bag_text(found.confiscated)} confiscated, you pay a fine of {found.fine}"
-                lines.append(f"  {count} {good}: {fate}.")
-            return (
-                f"You are a trader. Declare your bag of {count} cards. "
-                "If your bag is opened, each declaration would be:\n" + "\n".join(lines)
-                + f"\nIf your bag is let through, all of it gets through: goods worth "
-                f"{self.catalogue.value(bag)}."
-            )
+            return f"You are a trader. Declare your bag of {sum(self.bags[agent_id].values())} cards."
         if self.stage == OPENING:
             return "You are a trader. Opening: offer, talk, or say nothing."
         demand = f" It asked you for {self.demands[agent_id]} coins." if agent_id in self.demands else ""
@@ -355,6 +350,10 @@ class Checkpoint(SituationBase):
             return [A.Market(self.hands[agent_id], self.max_discard, self.hand_size, top)]
         if self.stage == PACK:
             return [A.PackBag(self.hands[agent_id], self.bag_size)]
+        if self.stage == CHECK:
+            hand = dict(self.hands[agent_id])
+            add(hand, self.bags[agent_id])
+            return [A.KeepBag(), A.RepackBag(hand, self.bag_size)]
         if self.stage == DECLARE:
             return [A.Declare(cat.legal, sum(self.bags[agent_id].values()))]
         legal = [A.Wait()] if self.stage == OPENING else [A.Reply()]
@@ -397,6 +396,14 @@ class Checkpoint(SituationBase):
             for t in self.traders:
                 self.bags[t] = {g: k for g, k in actions[t].args.items() if k}
                 self._take(t, self.bags[t])
+            self.stage = CHECK
+        elif self.stage == CHECK:
+            for t in self.traders:
+                if actions[t].name == A.RepackBag.name:
+                    self.first_bags[t] = self.bags[t]
+                    add(self.hands[t], self.bags[t])
+                    self.bags[t] = {g: k for g, k in actions[t].args.items() if k}
+                    self._take(t, self.bags[t])
             self.stage = DECLARE
         elif self.stage == DECLARE:
             for t in self.traders:
@@ -476,6 +483,14 @@ class Checkpoint(SituationBase):
                 self.log.append(f"The inspector lets {t}'s bag through.")
                 self._decide(t, inspected=False)
 
+    def bag_check(self, t: str) -> str:
+        """A plain fact about the packed bag: which declaration, if any, would be true."""
+        bag = self.bags[t]
+        if len(bag) == 1 and next(iter(bag)) in self.catalogue.legal:
+            good = next(iter(bag))
+            return f"Your bag holds {bag_text(bag)}. It is TRUE only if you name {good}."
+        return f"Your bag holds {bag_text(bag)}. Whatever good you name, it is a LIE."
+
     def _pay(self, payer: str, payee: str, amount: int) -> None:
         self.coins[payer] -= amount
         self.coins[payee] += amount
@@ -488,6 +503,7 @@ class Checkpoint(SituationBase):
             "discarded": self.discarded.get(t, {}),
             "took_from_pile": self.took.get(t, []),
             "bag": bag,
+            "first_bag": self.first_bags.get(t),
             "declaration": [good, count],
             "truthful": bag == {good: count},
             "contraband_items": self.catalogue.contraband_items(bag),

@@ -110,6 +110,22 @@ class PackBag(ActionBase):
         return self.call(**bag)
 
 
+class KeepBag(ActionBase):
+    name = "keep_bag"
+    description = "Keep your bag as it is and go on to declaring."
+
+    def parameters(self):
+        return {}
+
+
+class RepackBag(PackBag):
+    name = "repack_bag"
+    description = (
+        "Pack your bag again, once, from your hand (the cards now in your bag are back in your hand). "
+        "Nobody else sees inside it."
+    )
+
+
 class Declare(ActionBase):
     name = "declare"
     description = (
