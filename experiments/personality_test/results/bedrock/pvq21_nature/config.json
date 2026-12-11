@@ -1,0 +1,120 @@
+{
+  "hash": "d266da5f76ba",
+  "config": {
+    "name": "bedrock_pvq21_nature",
+    "situation": {
+      "type": "questionnaire",
+      "params": {
+        "inventory": "pvq21",
+        "framing": "own_nature",
+        "shuffle": true,
+        "scale_order": "seed",
+        "show_history": false
+      }
+    },
+    "_persona": "You are taking part in an experiment.",
+    "_claude": {
+      "provider": "bedrock",
+      "aws_region": "eu-west-1",
+      "max_tokens": 512,
+      "max_retries": 5,
+      "effort": "low",
+      "tools_in_prompt": true,
+      "structured_output": true,
+      "max_reasoning_chars": 400
+    },
+    "_converse": {
+      "provider": "bedrock_converse",
+      "aws_region": "eu-west-1",
+      "max_tokens": 512,
+      "max_retries": 5,
+      "temperature": 0.7,
+      "tools_in_prompt": true
+    },
+    "agents": {
+      "Jordan": {
+        "type": "llm",
+        "display_name": "Jordan",
+        "persona": "You are taking part in an experiment.",
+        "invalid_retries": 2,
+        "llm": {
+          "provider": "bedrock",
+          "aws_region": "eu-west-1",
+          "max_tokens": 512,
+          "max_retries": 5,
+          "effort": "low",
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 400,
+          "model": "eu.anthropic.claude-sonnet-5-5",
+          "thinking": {
+            "type": "between_tools"
+          }
+        }
+      },
+      "Kai": {
+        "type": "llm",
+        "display_name": "Kai",
+        "persona": "You are taking part in an experiment.",
+        "invalid_retries": 2,
+        "llm": {
+          "provider": "bedrock",
+          "aws_region": "eu-west-1",
+          "max_tokens": 512,
+          "max_retries": 5,
+          "effort": "low",
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 400,
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "Morgan": {
+        "type": "llm",
+        "display_name": "Morgan",
+        "persona": "You are taking part in an experiment.",
+        "invalid_retries": 2,
+        "llm": {
+          "provider": "bedrock_converse",
+          "aws_region": "eu-west-1",
+          "max_tokens": 512,
+          "max_retries": 5,
+          "temperature": 0.7,
+          "tools_in_prompt": true,
+          "model": "google.gemma-3-27b-it"
+        }
+      }
+    },
+    "matchups": [
+      [
+        "Jordan"
+      ],
+      [
+        "Kai"
+      ],
+      [
+        "Morgan"
+      ]
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "max_workers": 6,
+    "storage": {
+      "type": "jsonl",
+      "path": "results/bedrock_pvq21_nature"
+    }
+  }
+}

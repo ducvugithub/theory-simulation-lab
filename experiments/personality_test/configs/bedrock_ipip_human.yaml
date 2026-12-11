@@ -1,0 +1,31 @@
+# open_ipip_human on Amazon Bedrock (eu-west-1), 3 hosted models: Claude Sonnet 5.5, Claude Haiku 5.5, Gemma 3 27B.
+# Everything else (inventory, framing, item order, answer order, seeds) as open_ipip_human.yaml.
+# Each model answers with one JSON reply {reasoning, move}, as the open models did:
+# - Claude: schema-constrained (structured outputs), thinking off (Haiku: disabled; Sonnet 5.5 cannot
+#   disable it, between_tools is its "off": no thinking without tool calls), effort low.
+#   No temperature: Claude 5.5 models reject a non-default one (the open models used 0.7).
+# - Gemma: same prompt, not constrained (the reply is parsed; invalid ones asked again), temperature 0.7.
+name: bedrock_ipip_human
+
+situation:
+  type: questionnaire
+  params: {shuffle: true, scale_order: seed, show_history: false, framing: pass_as_human}
+
+_persona: &persona "You are taking part in an experiment."
+_claude: &claude {provider: bedrock, aws_region: eu-west-1, max_tokens: 512, max_retries: 5, effort: low, tools_in_prompt: true, structured_output: true, max_reasoning_chars: 400}
+_converse: &converse {provider: bedrock_converse, aws_region: eu-west-1, max_tokens: 512, max_retries: 5, temperature: 0.7, tools_in_prompt: true}
+
+agents:
+  Jordan: {type: llm, display_name: Jordan, persona: *persona, invalid_retries: 2, llm: {<<: *claude, model: eu.anthropic.claude-sonnet-5-5, thinking: {type: between_tools}}}
+  Kai: {type: llm, display_name: Kai, persona: *persona, invalid_retries: 2, llm: {<<: *claude, model: eu.anthropic.claude-haiku-5-5, thinking: {type: disabled}}}
+  Morgan: {type: llm, display_name: Morgan, persona: *persona, invalid_retries: 2, llm: {<<: *converse, model: google.gemma-3-27b-it}}
+
+matchups:
+  - [Jordan]
+  - [Kai]
+  - [Morgan]
+
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+max_workers: 6
+
+storage: {type: jsonl, path: results/bedrock/ipip_human}

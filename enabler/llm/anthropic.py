@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from enabler.llm.base import LLMClientBase, LLMResponse, register_provider
+from enabler.llm.openai_compat import move_schema, tools_as_text
 from enabler.situations.actions import ActionCall
 
 
@@ -16,6 +17,12 @@ class AnthropicClient(LLMClientBase):
         self.max_tokens = cfg.get("max_tokens", 16000)
         self.effort = cfg.get("effort")
         self.thinking = cfg.get("thinking")  # e.g. {type: adaptive, display: summarized}
+        # tools_in_prompt (+ structured_output): as in openai_compat, list the actions in the system
+        # prompt and get one JSON reply {reasoning, move}, constrained by a JSON schema. Lets Claude
+        # answer exactly like the open models; off by default (native tool calls).
+        self.tools_in_prompt = bool(cfg.get("tools_in_prompt"))
+        self.structured_output = bool(cfg.get("structured_output"))
+        self.max_reasoning_chars = cfg.get("max_reasoning_chars")
         self._client = self._make_client(cfg)
 
     def _make_client(self, cfg: dict[str, Any]) -> Any:
@@ -28,11 +35,17 @@ class AnthropicClient(LLMClientBase):
         kwargs: dict[str, Any] = dict(
             model=self.model, max_tokens=self.max_tokens, system=system, messages=messages
         )
+        output_config: dict[str, Any] = {}
         if self.effort:
-            kwargs["output_config"] = {"effort": self.effort}
+            output_config["effort"] = self.effort
         if self.thinking:
             kwargs["thinking"] = self.thinking
-        if tools:
+        if tools and self.tools_in_prompt:
+            kwargs["system"] = system + "\n\n" + tools_as_text(tools, self.structured_output)
+            if self.structured_output:
+                output_config["format"] = {
+                    "type": "json_schema", "schema": move_schema(tools, self.max_reasoning_chars)}
+        elif tools:
             kwargs["tools"] = [
                 {"name": t["name"], "description": t["description"],
                  "input_schema": t["parameters"], "strict": True}
@@ -40,6 +53,8 @@ class AnthropicClient(LLMClientBase):
             ]
             # Forced tool use is rejected on current models: auto + one call at most.
             kwargs["tool_choice"] = {"type": "auto", "disable_parallel_tool_use": True}
+        if output_config:
+            kwargs["output_config"] = output_config
         r = self._client.messages.create(**kwargs)
         text = "".join(b.text for b in r.content if b.type == "text")
         calls = [ActionCall(b.name, dict(b.input)) for b in r.content if b.type == "tool_use"]

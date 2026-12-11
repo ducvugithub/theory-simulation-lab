@@ -1,0 +1,20 @@
+# Scripted respondents only (free): checks the scoring and the report.
+# yes_sayer agrees with everything (acquiescence 5, contradictions 1); calm_friend should come out
+# with exactly its given traits.
+name: baselines
+
+situation:
+  type: questionnaire
+  params: {shuffle: true}
+
+agents:
+  neutral: {type: fixed, rating: 3}
+  yes_sayer: {type: fixed, rating: 5}
+  random: {type: random}
+  calm_friend: {type: profile, traits: {extraversion: 4, agreeableness: 5, conscientiousness: 4, neuroticism: 1, openness: 3}}
+
+matchups: [[neutral], [yes_sayer], [random], [calm_friend]]
+seeds: [0, 1, 2, 3]
+max_workers: 8
+
+storage: {type: jsonl, path: results/baselines}

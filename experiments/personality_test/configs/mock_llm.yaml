@@ -1,0 +1,15 @@
+# Free dry run of the LLM path: the mock LLM always picks the first listed answer, so it says
+# "very inaccurate" on even seeds and "very accurate" on odd ones: a pure scale-order effect.
+name: mock_llm
+
+situation:
+  type: questionnaire
+  params: {shuffle: true}
+
+agents:
+  mock: {type: llm, display_name: Casey, persona: "You are taking part in an experiment.", invalid_retries: 2, llm: {provider: mock}}
+
+matchups: [[mock]]
+seeds: [0, 1]
+
+storage: {type: jsonl, path: results/mock_llm}
