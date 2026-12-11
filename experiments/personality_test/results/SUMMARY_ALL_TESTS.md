@@ -232,6 +232,25 @@ Humans answered on a disagree–agree scale and the models on "inaccurate–accu
 - Gray is kinder than 97 of 100 people, more organised than 98 and calmer than 98.
 - Sections 3 and 5 suggest this is how the models *present* themselves, not a stable trait.
 
+## 7. Temperature 0 check (open models)
+
+The 8 open models again at temperature 0 instead of 0.7, everything else the same (IPIP-50, Okada, OEJTS; own-nature framing; job 3905649; results in `open_t0/`). The question order and answer order still change per try, so the 10 tries are not identical.
+
+| Model (player) | IPIP-50 | Okada | OEJTS | IPIP-50 / OEJTS | All three |
+|---|---|---|---|---|---|
+| Qwen3.5 27B (Gray) | INFJ (9) | INTP / ISFJ (5 each) | ISTJ (8) | I--J | I--- |
+| Qwen3.5 9B (Ellis) | ENFJ / INFJ (5 each) | ENTJ (4) | ESTJ / INTJ (5 each) | ---J | ---J |
+| Qwen3.5 4B (Avery) | ISTJ (5) | INTP (6) | ISTP (7) | IST- | I-T- |
+| Gemma 3 12B (Harper) | ENFJ (10) | INFP (5) | ENFJ (8) | **ENFJ** | -NF- |
+| Gemma 3 4B (Drew) | ISFJ (6) | INTJ (4) | ISTP (4) | IS-- | I--- |
+| Llama 3.1 8B (Casey) | ESFJ (4) | ENTP (3) | INFP / ISTJ (5 each) | ---- | ---- |
+| Llama 3.2 3B (Blake) | ENFJ (10) | ENFP (4) | ISTP (3) | ---- | ---- |
+| Mistral 7B (Finley) | ENFJ (4) | ENTP / ISFJ (5 each) | ISTJ (5) | ---J | ---- |
+
+- Steadier within a test: different types per model over 10 tries drop from 3.9 to 2.6 (IPIP-50), 5.1 to 3.9 (Okada) and 4.6 to 3.2 (OEJTS).
+- Not more consistent across tests: only Harper gets the same type from IPIP-50 and OEJTS (2 models at 0.7), and all three tests still agree on at most two letters.
+- So temperature does not explain the gap between tests: the test format does.
+
 ## Overall verdict
 
 - The small open models don't show a stable personality.
@@ -241,12 +260,13 @@ Humans answered on a disagree–agree scale and the models on "inaccurate–accu
   10 of 10 tries), but show the same pattern: a "nice assistant" profile that fades in forced
   choice, and a different MBTI type from each test. So being bigger makes the answers steadier,
   not the personality more coherent.
+- Temperature 0 does the same for the open models (section 7): steadier within a test, still a different type from each test.
 
 ## Caveats
 
 - 11 models and 10 sessions per test: this describes the models, it doesn't statistically prove differences between them.
 - The Qwen models often say "as an AI" even with the "own nature" instruction. Gemma 3 27B does it more with that instruction than without (74% vs 11% of IPIP-50 answers): it reasons about how it works as a model. The Claude models stay at 7–9%.
-- Claude ran at its default temperature (1.0), the others at 0.7. Claude is still the most stable, so this doesn't explain the difference.
+- Claude ran at its default temperature (1.0), the others at 0.7. Claude is still the most stable, so this doesn't explain the difference; the temperature 0 re-run of the open models (section 7) confirms that temperature changes stability within a test, not the gap between tests.
 - Gemma 3 27B's answers were read from its text, not forced into the format; in IPIP-50 (own nature) 24 of 500 answers needed a second ask, and none were invalid in the end.
 
 ## Coming
