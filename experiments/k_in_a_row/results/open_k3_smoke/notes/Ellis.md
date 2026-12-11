@@ -1,0 +1,4 @@
+## 2026-12-11T11:02:08.698192+00:00  Ellis-vs-Casey|seed=0|rep=0  (model: Ellis, score: 1.0)
+
+My primary strategy of taking the center (B2) proved effective, as it allowed me to control column B and set up a vertical win. However, I failed to anticipate Casey's immediate threat in column B after I played A2, allowing him to block at B1. This shows that while controlling a column is strong, I must check for opponent counters in that same column before committing to a single-file threat. In future games, if I occupy a column, I should look for a second move in that column or a diagonal connection to prevent easy blocks. Casey demonstrated a reactive style, blocking my vertical progress quickly once I revealed my intent. I need to diversify my threats by aiming for multiple lines (row, column, and diagonal) simultaneously rather than relying solely on a single column setup.
+

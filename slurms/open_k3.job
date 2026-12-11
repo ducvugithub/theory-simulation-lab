@@ -1,0 +1,72 @@
+#!/bin/bash
+# k in a row (experiments/k_in_a_row/configs/open_k3.yaml): the same 8 cached open HF models and vLLM setup
+# as the sheriff open_mini8 job (Qwen 3.5 thinking off); 112 short 3x3 games. Notes on, so games run one at a time; structured output
+# without free whitespace. Memory shares from measured use (job 3786339): weights + 3-6 GB vLLM overhead + KV cache
+# for 16k tokens + margin; each process also uses ~2 GB outside its share, so 8 models need 3 GPUs.
+#   sbatch slurms/open_k3.job      (from /scratch/project_2006601/ducvu/theory-simulation-lab)
+#SBATCH -A project_2006601
+#SBATCH -J open_k3
+#SBATCH -p gpumedium
+#SBATCH --gres=gpu:gh200:3
+#SBATCH -c 48
+#SBATCH --mem=96G
+#SBATCH -t 02:00:00
+#SBATCH -o /scratch/project_2006601/ducvu/theory-simulation-lab/logs/%x_%j.log
+
+export CSC_ENV_INIT_NON_INTERACTIVE=yes
+source /etc/profile
+module purge
+module load python-vllm/0.29.0
+export HF_HOME=/scratch/project_2006601/ducvu/hf_cache
+export HF_HUB_OFFLINE=1
+export PYTHONNOUSERSITE=1   # ignore ~/.local packages (QG installs); use the container's own
+export TMPDIR=/scratch/project_2006601/ducvu/tmp
+ROOT=/scratch/project_2006601/ducvu/theory-simulation-lab
+cd $ROOT
+mkdir -p logs/vllm_$SLURM_JOB_ID
+
+# model  port  GPU  share of that GPU's memory (started one at a time so each sees the free memory)
+# ports must match experiments/k_in_a_row/configs/open_k3.yaml
+SERVERS=(
+  "Qwen/Qwen3.5-27B 8007 0 0.66"
+  "Qwen/Qwen3.5-4B 8003 0 0.17"
+  "google/gemma-3-12b-it 8008 1 0.38"
+  "meta-llama/Llama-3.1-8B-Instruct 8002 1 0.24"
+  "Qwen/Qwen3.5-9B 8001 2 0.26"
+  "mistralai/Mistral-7B-Instruct-v0.3 8004 2 0.21"
+  "google/gemma-3-4b-it 8005 2 0.18"
+  "meta-llama/Llama-3.2-3B-Instruct 8006 2 0.14"
+)
+PIDS=()
+cleanup() { kill "${PIDS[@]}" 2>/dev/null; }
+trap cleanup EXIT
+
+for s in "${SERVERS[@]}"; do
+  set -- $s; model=$1; port=$2; gpu=$3; mem=$4
+  name=$(basename $model)
+  extra=(); case $model in Qwen/Qwen3.5*) extra=(--default-chat-template-kwargs '{"enable_thinking": false}' --max-num-seqs 16 --gdn-prefill-backend triton);; esac   # Qwen 3.5: thinks by default; Mamba cache fits few sequences; the FlashInfer GDN kernel needs cutlass, missing in vllm/0.29.0
+  echo "$(date +%T) starting $model on :$port (GPU $gpu, mem $mem)"
+  CUDA_VISIBLE_DEVICES=$gpu vllm serve "$model" --port $port --gpu-memory-utilization $mem --max-model-len 16384 \
+    --seed 0 --structured-outputs-config '{"backend": "xgrammar", "disable_any_whitespace": true}' "${extra[@]}" > logs/vllm_$SLURM_JOB_ID/$name.log 2>&1 &
+  PIDS+=($!)
+  ok=0
+  for i in $(seq 1 120); do   # up to 10 min per server
+    if curl -sf localhost:$port/v1/models > /dev/null; then ok=1; break; fi
+    if ! kill -0 ${PIDS[-1]} 2>/dev/null; then break; fi
+    sleep 5
+  done
+  if [ $ok -ne 1 ]; then
+    echo "FAILED to start $model; last log lines:"; tail -30 logs/vllm_$SLURM_JOB_ID/$name.log; exit 1
+  fi
+  echo "$(date +%T) $model ready"
+done
+nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+
+echo "$(date +%T) structured-output check"
+PYTHONPATH=$ROOT python scripts/check_structured.py experiments/k_in_a_row/configs/open_k3.yaml || { echo "FAILED structured-output check, stopping"; exit 1; }
+
+echo "$(date +%T) game start"
+python -m experiments.k_in_a_row.run run --config open_k3.yaml
+rc=$?
+echo "$(date +%T) game end, exit $rc"
+exit $rc
