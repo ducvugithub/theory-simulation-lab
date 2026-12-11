@@ -146,3 +146,49 @@ def test_providers_inherit_base_and_bedrock_is_registered():
         assert issubclass(PROVIDERS.get(name), LLMClientBase)
     assert issubclass(BedrockClient, AnthropicClient)
     assert "anthropic.claude" in BedrockClient.default_model
+
+
+def test_openai_compat_thinks_only_when_asked():
+    from types import SimpleNamespace
+    from enabler.llm.openai_compat import OpenAICompatClient
+
+    sent = []
+
+    def create(**kw):
+        sent.append(kw)
+        msg = SimpleNamespace(content='{"x": 1}', tool_calls=None, model_extra={"reasoning_content": "hmm"})
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason="stop")], model="m", usage=None)
+
+    c = OpenAICompatClient({"model": "m", "max_tokens": 1024, "thinking": True, "thinking_max_tokens": 8000})
+    c._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    r = c.complete("sys", [{"role": "user", "content": "hi"}], think=True)
+    assert sent[-1]["extra_body"]["chat_template_kwargs"]["enable_thinking"] is True and sent[-1]["max_tokens"] == 8000
+    assert r.text == '{"x": 1}' and r.thinking == "hmm"
+    c.complete("sys", [{"role": "user", "content": "hi"}])
+    assert sent[-1]["extra_body"]["chat_template_kwargs"]["enable_thinking"] is False and sent[-1]["max_tokens"] == 1024
+
+
+def test_openai_compat_thinking_overflow_falls_back():
+    from types import SimpleNamespace
+    from enabler.llm.openai_compat import OpenAICompatClient
+
+    sent = []
+
+    def create(**kw):
+        sent.append(kw)
+        thinking = kw["extra_body"]["chat_template_kwargs"]["enable_thinking"]
+        msg = SimpleNamespace(content=None if thinking else '{"x": 1}', tool_calls=None,
+                              model_extra={"reasoning_content": "loop loop"} if thinking else {})
+        reason = "length" if thinking else "stop"
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason=reason)], model="m", usage=None)
+
+    c = OpenAICompatClient({"model": "m", "temperature": 0.7, "thinking": True,
+                            "thinking_sampling": {"temperature": 1.0, "top_k": 20, "presence_penalty": 1.5}})
+    c._client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    r = c.complete("sys", [{"role": "user", "content": "hi"}], think=True)
+    assert sent[0]["temperature"] == 1.0 and sent[0]["presence_penalty"] == 1.5 and sent[0]["extra_body"]["top_k"] == 20
+    assert sent[1]["temperature"] == 0.7 and "presence_penalty" not in sent[1] and "top_k" not in sent[1]["extra_body"]
+    assert r.text == '{"x": 1}' and r.thinking == "loop loop" and r.thinking_overflow
+    cut = sent[1]["messages"]
+    assert cut[-2] == {"role": "assistant", "content": "My thinking so far (unfinished):\nloop loop"}
+    assert cut[-1]["role"] == "user" and cut[-1]["content"].startswith("Time is up")

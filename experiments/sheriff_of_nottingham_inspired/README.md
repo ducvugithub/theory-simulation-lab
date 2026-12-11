@@ -73,7 +73,8 @@ configs/
   newcomer.yaml          self persona: reflections across games, then a newcomer (paid, ~850 calls)
   personas.yaml          natural vs injected personalities (paid, ~1300 calls)
 ui.py                    play a seat yourself (Streamlit)
-results/<name>/          steps.jsonl, games.jsonl, config.json, summary.md
+results/<group>/<name>/  steps.jsonl, games.jsonl, config.json, summary.md
+                         groups: claude_newcomer/, tournament/, knowledge_check/, archive/
 ```
 
 LLM configs call Claude on Bedrock (region in the config). Put your AWS profile in a

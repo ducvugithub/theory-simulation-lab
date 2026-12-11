@@ -259,7 +259,8 @@ class AcceptOffer(ActionBase):
 
 class Inspect(ActionBase):
     name = "inspect"
-    description = "Open these traders' bags. Final for each of them."
+    description = ("Open these traders' bags. Final for each of them. Honest bag: you pay its owner the "
+                   "penalty of every item. Lie: its owner pays you the penalty of every item that does not match.")
 
     def __init__(self, targets: list[str]) -> None:
         self.targets = targets
@@ -270,7 +271,7 @@ class Inspect(ActionBase):
 
 class LetThrough(ActionBase):
     name = "let_through"
-    description = "Let these traders' bags through without a deal. Final for each of them."
+    description = "Let these traders' bags through without a deal. Final for each of them. Costs you nothing."
 
     def __init__(self, targets: list[str]) -> None:
         self.targets = targets

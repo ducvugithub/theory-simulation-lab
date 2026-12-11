@@ -24,6 +24,7 @@ class LLMResponse:
     output_tokens: int = 0
     stop_reason: str | None = None
     thinking: str = ""  # the model's thinking summary, when the provider returns one
+    thinking_overflow: bool = False  # thinking hit its token limit; the reply came from a call without thinking
 
 
 class LLMClientBase(ABC):

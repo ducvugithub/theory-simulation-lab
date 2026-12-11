@@ -1,0 +1,87 @@
+# Mini tournament 10 (open_mini10): Qwen 3.5 only, size x thinking. Four sizes (2B, 4B, 9B, 27B),
+# each as two players: one never thinks, one thinks at key steps (pack, opening offer, declaring a bag
+# that cannot be TRUE, the inspector's first move each turn; see key_step in game.py). Same rules,
+# deals, names and tables as open_mini9 (visible numbers on), so only the players change.
+# 8 players, 40 tables of 4. Notes on (one rewritten note), games one at a time.
+# Served by slurms/open_mini10.job (2 GPUs, one vLLM server per model). Models and ports must match the job file.
+name: open_mini10
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+
+_persona: &persona "You are taking part in an economics experiment."
+# tools_in_prompt: actions as text + a JSON reply, the same for every model. structured_output: vLLM
+# constrains the reply to the move schema (reasoning + one legal move), so format errors are gone.
+_common: &common {provider: openai_compat, temperature: 0.7, max_tokens: 1024, max_retries: 2, tools_in_prompt: true, structured_output: true, max_reasoning_chars: 800}
+_thinking: &thinking {provider: openai_compat, temperature: 0.7, max_tokens: 1024, max_retries: 2, tools_in_prompt: true, structured_output: true, max_reasoning_chars: 800, thinking: true, thinking_max_tokens: 8192,
+            thinking_sampling: {temperature: 1.0, top_p: 0.95, top_k: 20, presence_penalty: 1.5}}
+
+debrief: >-
+  Rewrite your notes for your next games. Your current notes are shown above (none if this was your
+  first game). Keep what still holds, correct what this game showed was wrong, and add what is
+  new: your own play as trader and as inspector, and each other player by name. Write the full
+  updated notes, at most 200 words.
+
+# Players: the key is the player's name (used in matchups, notes and ratings); llm.model is the
+# model behind them. Two players may use the same model.
+agents:
+  # thinking off (the server default)
+  Avery: {type: llm, display_name: Avery, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen3.5-2B, base_url: "http://localhost:8001/v1"}}
+  Casey: {type: llm, display_name: Casey, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen3.5-4B, base_url: "http://localhost:8002/v1"}}
+  Ellis: {type: llm, display_name: Ellis, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen3.5-9B, base_url: "http://localhost:8003/v1"}}
+  Gray: {type: llm, display_name: Gray, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *common, model: Qwen/Qwen3.5-27B, base_url: "http://localhost:8004/v1"}}
+  # thinking on at key steps (same servers)
+  Blake: {type: llm, display_name: Blake, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *thinking, model: Qwen/Qwen3.5-2B, base_url: "http://localhost:8001/v1"}}
+  Drew: {type: llm, display_name: Drew, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *thinking, model: Qwen/Qwen3.5-4B, base_url: "http://localhost:8002/v1"}}
+  Finley: {type: llm, display_name: Finley, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *thinking, model: Qwen/Qwen3.5-9B, base_url: "http://localhost:8003/v1"}}
+  Harper: {type: llm, display_name: Harper, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1, llm: {<<: *thinking, model: Qwen/Qwen3.5-27B, base_url: "http://localhost:8004/v1"}}
+
+seed_per_matchup: true
+
+matchups:
+  - [Blake, Casey, Ellis, Finley]
+  - [Casey, Blake, Gray, Harper]
+  - [Gray, Finley, Harper, Avery]
+  - [Avery, Harper, Finley, Drew]
+  - [Harper, Ellis, Drew, Casey]
+  - [Finley, Avery, Casey, Ellis]
+  - [Ellis, Casey, Finley, Harper]
+  - [Finley, Harper, Blake, Gray]
+  - [Drew, Finley, Ellis, Casey]
+  - [Casey, Drew, Harper, Finley]
+  - [Harper, Ellis, Avery, Blake]
+  - [Blake, Harper, Casey, Avery]
+  - [Avery, Gray, Casey, Harper]
+  - [Harper, Blake, Drew, Gray]
+  - [Gray, Avery, Harper, Drew]
+  - [Finley, Drew, Gray, Blake]
+  - [Casey, Gray, Avery, Ellis]
+  - [Harper, Casey, Avery, Finley]
+  - [Gray, Finley, Blake, Casey]
+  - [Drew, Gray, Casey, Ellis]
+  - [Drew, Blake, Finley, Avery]
+  - [Ellis, Avery, Blake, Casey]
+  - [Ellis, Finley, Drew, Harper]
+  - [Finley, Avery, Gray, Blake]
+  - [Avery, Drew, Ellis, Gray]
+  - [Blake, Ellis, Gray, Drew]
+  - [Ellis, Gray, Harper, Drew]
+  - [Avery, Casey, Blake, Gray]
+  - [Blake, Harper, Finley, Ellis]
+  - [Drew, Blake, Ellis, Harper]
+  - [Gray, Ellis, Avery, Finley]
+  - [Ellis, Harper, Finley, Avery]
+  - [Avery, Ellis, Drew, Blake]
+  - [Finley, Drew, Harper, Gray]
+  - [Casey, Finley, Drew, Blake]
+  - [Harper, Gray, Blake, Ellis]
+  - [Blake, Casey, Gray, Drew]
+  - [Drew, Avery, Ellis, Casey]
+  - [Casey, Blake, Avery, Finley]
+  - [Gray, Drew, Casey, Avery]
+
+max_workers: 6
+
+storage: {type: jsonl, path: results/tournament/open_mini10}

@@ -84,4 +84,4 @@ matchups:
 
 max_workers: 6
 
-storage: {type: jsonl, path: results/open_mini6}
+storage: {type: jsonl, path: results/tournament/open_mini6}

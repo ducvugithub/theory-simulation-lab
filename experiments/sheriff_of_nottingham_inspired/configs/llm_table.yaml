@@ -28,4 +28,4 @@ debrief: >-
   they play, as trader and as inspector, and how will you play against them next time?
   Keep it to a few sentences.
 
-storage: {type: jsonl, path: results/llm_table}
+storage: {type: jsonl, path: results/archive/llm_table}

@@ -31,9 +31,9 @@ RESULTS = Path(__file__).resolve().parent.parent / "results"
 
 # setting -> [(results folder, which game ids: a prefix, or None for all)]
 SETTINGS = {
-    "plain (Haiku medium)": [("newcomer", None), ("newcomer_bold", "newcomer|")],
-    "planning (Haiku medium + plan steps)": [("newcomer_think", None)],
-    "xhigh (Haiku effort xhigh)": [("newcomer_xhigh", None)],
+    "plain (Haiku medium)": [("claude_newcomer/newcomer", None), ("claude_newcomer/newcomer_bold", "newcomer|")],
+    "planning (Haiku medium + plan steps)": [("claude_newcomer/newcomer_think", None)],
+    "xhigh (Haiku effort xhigh)": [("claude_newcomer/newcomer_xhigh", None)],
 }
 
 TURN_RE = re.compile(r"turn (\d+) of (\d+)\. Inspector: (\w+)")

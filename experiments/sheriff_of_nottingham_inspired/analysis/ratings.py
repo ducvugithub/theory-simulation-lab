@@ -1,6 +1,6 @@
 """Ratings of the models in a tournament, from the final ranks of each game.
 
-    python -m experiments.sheriff_of_nottingham_inspired.analysis.ratings open_mini [more folders]
+    python -m experiments.sheriff_of_nottingham_inspired.analysis.ratings tournament/open_mini7 [more folders]
 
 Per model (config agent id): games, wins, mean rank, mean score, the share of its moves that
 were invalid even after retries (these become random moves), and two ratings:
@@ -150,4 +150,4 @@ def models_of(folders: list[str]) -> dict[str, str]:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["open_mini"])
+    main(sys.argv[1:] or ["tournament/open_mini7"])

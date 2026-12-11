@@ -435,3 +435,25 @@ def test_bag_check_then_keep_or_repack():
     assert game.bags[keeper] == {"bread": 2}
     assert game.bags[repacker] == {"cheese": 3} and game.hands[repacker] == {"bread": 1}
     assert game.first_bags == {repacker: {"bread": 1, "cheese": 1}}
+
+
+def test_key_steps_for_thinking():
+    g = Checkpoint(["p0", "p1", "p2", "p3"], rounds=1)
+    think = lambda t: g.observe(t).data["think"]
+    assert not think("p1")  # market
+    g.step({t: ActionCall("market", {c: 0 for c in g.hands[t]} | {"take_from_pile": 0}) for t in g.traders})
+    for t, bag in {"p1": SMUGGLE, "p2": SMUGGLE, "p3": HONEST}.items():
+        g.hands[t] = dict(bag)
+    assert think("p1")  # pack
+    g.step({t: ActionCall("pack_bag", b) for t, b in {"p1": SMUGGLE, "p2": SMUGGLE, "p3": HONEST}.items()})
+    assert not think("p1")  # check
+    g.step({t: ActionCall("keep_bag", {}) for t in g.traders})
+    assert think("p1") and not think("p3")  # declare: only a bag that cannot be TRUE
+    g.step({t: ActionCall("declare", {"good": "chicken"}) for t in g.traders})
+    assert think("p1")  # opening
+    g.step({t: ActionCall("wait") for t in g.traders})
+    assert think("p0")  # the inspector's first move
+    g.step({"p0": ActionCall("touch_bag", {"player": "p1"})})
+    if g.awaiting:
+        g.step({g.awaiting: ActionCall("reply", {"message": ""})})
+    assert g.active_agents() == ["p0"] and not think("p0")  # later moves of the same turn

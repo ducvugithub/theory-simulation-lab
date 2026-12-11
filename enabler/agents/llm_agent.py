@@ -99,8 +99,9 @@ class LLMAgent(AgentBase):
         attempts: list[dict[str, Any]] = []
         call: ActionCall | None = None
         reasoning = ""
+        think = bool(obs.data.get("think")) and getattr(self.llm, "thinking", False)
         for _ in range(1 + self.invalid_retries):
-            resp = self.llm.complete(self.system, messages, tools)
+            resp = self.llm.complete(self.system, messages, tools, think=True) if think else self.llm.complete(self.system, messages, tools)
             reasoning = _reasoning_of(resp.text)
             call = resp.tool_calls[0] if resp.tool_calls else parse_text_call(resp.text)
             error = "no action was called" if call is None else validate_call(obs.legal_actions, call)
@@ -114,6 +115,7 @@ class LLMAgent(AgentBase):
                     "output_tokens": resp.output_tokens,
                     "stop_reason": resp.stop_reason,
                     **({"thinking": resp.thinking} if resp.thinking else {}),
+                    **({"thinking_overflow": True} if resp.thinking_overflow else {}),
                 }
             )
             if error is None:

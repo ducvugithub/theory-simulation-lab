@@ -43,4 +43,4 @@ matchups:
 seeds: [0, 1]
 max_workers: 6
 
-storage: {type: jsonl, path: results/open_mini2}
+storage: {type: jsonl, path: results/archive/open_mini2}

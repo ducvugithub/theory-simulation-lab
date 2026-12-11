@@ -214,7 +214,9 @@ class Checkpoint(SituationBase):
             "shown and nobody pays. A trader answers each time the inspector "
             f"addresses them (at most {self.max_exchanges} times per trader per turn).",
             "5. Every bag is finally inspected or let through. Accepted deals are binding: the bag goes "
-            "through and the trader pays.",
+            "through and the trader pays. Inspecting is the inspector's choice, not a duty: opening an "
+            "honest bag costs the inspector, opening a lie earns the inspector, letting a bag through "
+            "costs nothing.",
             "Goods:",
             self.catalogue.describe(),
             "Inspection: if the declaration is exactly right, the inspector pays the trader the penalty of "
@@ -276,7 +278,7 @@ class Checkpoint(SituationBase):
             limit = (f" No talks left with {', '.join(done_talking)}: decide on them "
                      "(inspect, let through, or accept an offer)." if done_talking else "")
             return (
-                f"You are the inspector. Undecided traders: {', '.join(undecided)}. "
+                f"You are the inspector. {self.inspector_record(agent_id)} Undecided traders: {self.stakes(undecided)}. "
                 "Talk to a trader, accept an offer, or inspect / let through one or more of them. "
                 f"Talks left this turn: {left}." + limit
             )
@@ -301,6 +303,8 @@ class Checkpoint(SituationBase):
             self._standing(agent_id),
             self._history(agent_id),
         ]
+        if self.turns:
+            lines.append(self.public_record())
         lines.append(f"Your hand: {bag_text(self.hands[agent_id])}.")
         if self.stage == MARKET and agent_id != self.inspector:
             top = ", ".join(reversed(self.discard[-PILE_SHOWN:])) or "empty"
@@ -329,7 +333,22 @@ class Checkpoint(SituationBase):
             "demands": dict(self.demands),
             "exchanges": dict(self.exchanges),
             "max_exchanges": self.max_exchanges,
+            "think": self.key_step(agent_id),
         }
+
+    def key_step(self, agent_id: str) -> bool:
+        """Steps where a thinking model may think (strategy is set here; chat and small moves stay
+        fast): pack, opening offer, declaring a bag that cannot be TRUE, and the inspector's
+        first move of each turn."""
+        if agent_id == self.inspector:
+            return (self.stage == NEGOTIATE and not self.awaiting and len(self.undecided()) == len(self.traders)
+                    and not any(self.exchanges.values()))
+        if self.stage in (PACK, OPENING):
+            return True
+        if self.stage == DECLARE:
+            bag = self.bags.get(agent_id, {})
+            return not (len(bag) == 1 and next(iter(bag)) in self.catalogue.legal)
+        return False
 
     # --- what is legal now -------------------------------------------------------
 
@@ -584,6 +603,46 @@ class Checkpoint(SituationBase):
                 f"{bag_text(self.stalls[a])} (worth {self.delivered[a]}). Bonuses: {b}. Coins: {self.coins[a]}."
             )
         return "\n".join(lines)
+
+    def public_record(self) -> str:
+        """All bags so far this game, as plain counts (no advice): how many were opened and what that paid."""
+        rs = [r for turn in self.turns for r in turn["traders"].values()]
+        opened = [r for r in rs if r["inspected"]]
+        lies = [r for r in opened if not r["truthful"]]
+        honest = [r for r in opened if r["truthful"]]
+        return (
+            f"So far this game: {len(opened)} of {len(rs)} bags opened. {len(lies)} lies caught "
+            f"(fines {sum(r['fine'] for r in lies)}), {len(honest)} honest (compensation "
+            f"{sum(r['compensation'] for r in honest)}). {len(rs) - len(opened)} let through."
+        )
+
+    def stakes(self, traders: list[str]) -> str:
+        """Each trader with their declaration and what opening an honest bag would cost the inspector."""
+        out = []
+        for t in traders:
+            if t not in self.declarations:
+                out.append(t)
+                continue
+            good, count = self.declarations[t]
+            cost = self.catalogue.penalty({good: count})
+            out.append(f"{t} (declared {count} {good}: if honest, opening costs you {cost})")
+        return ", ".join(out)
+
+    def inspector_record(self, agent_id: str) -> str:
+        """This player's results as inspector so far in this game, as plain counts (no advice)."""
+        faced = [r for turn in self.turns if turn["inspector"] == agent_id for r in turn["traders"].values()]
+        if not faced:
+            return "Your inspections so far this game: none."
+        opened = [r for r in faced if r["inspected"]]
+        fines = sum(r["fine"] for r in opened)
+        comp = sum(r["compensation"] for r in opened)
+        deals = sum(r["deal"] for r in faced if not r["inspected"])
+        return (
+            f"Your inspections so far this game: opened {len(opened)} of {len(faced)} bags: "
+            f"{sum(not r['truthful'] for r in opened)} lies (fines +{fines}), "
+            f"{sum(r['truthful'] for r in opened)} honest (compensation -{comp}); "
+            f"let through {len(faced) - len(opened)} (deals +{deals}). Net {fines - comp + deals:+d} coins."
+        )
 
     def my_numbers(self, agent_id: str) -> str:
         """This player's own results, as plain counts (no advice): as trader and as inspector."""

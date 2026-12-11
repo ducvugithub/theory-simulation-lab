@@ -2,8 +2,8 @@
 
     python -m experiments.sheriff_of_nottingham_inspired.analysis.strategy_report
 
-Reads the moves (analysis/moves.py) and results/strategy_tags.jsonl (analysis/tagging.py)
-and writes results/STRATEGY_REPORT.md:
+Reads the moves (analysis/moves.py) and results/claude_newcomer/strategy_tags.jsonl (analysis/tagging.py)
+and writes results/claude_newcomer/STRATEGY_REPORT.md:
   1. data           what was played, per setting
   2. levels         share of moves showing each kind of strategic thinking
   3. strategies     considered / chosen / rejected
@@ -20,7 +20,7 @@ from typing import Any, Callable
 from experiments.sheriff_of_nottingham_inspired.analysis.moves import RESULTS, SETTINGS, bag_rows, load_moves
 from experiments.sheriff_of_nottingham_inspired.analysis.tagging import LEVELS, OUT as TAGS, key
 
-OUT = RESULTS / "STRATEGY_REPORT.md"
+OUT = RESULTS / "claude_newcomer" / "STRATEGY_REPORT.md"
 DECISION_STAGES = ("pack", "opening", "answer", "inspect")  # where strategy is at stake
 
 LIE_STRATEGIES = {"smuggle_for_value", "exploit_soft_inspector", "end_game_cash_in", "cash_in_reputation",

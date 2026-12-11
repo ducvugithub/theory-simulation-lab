@@ -5,7 +5,7 @@
 Landing page, step by step:
   1. number of players (3-6)
   2. each player: a name and a type: you, an LLM (Claude on Bedrock; optionally with the
-     notes a player wrote in an earlier experiment, read from results/*/games.jsonl), or a
+     notes a player wrote in an earlier experiment, read from results/**/games.jsonl), or a
      rule bot from configs/baselines.yaml. No "you" seat: you watch the bots play.
   3. seat order (drag and drop); the top seat is the first inspector
   4. seed: random, or fixed to replay the same deal
@@ -59,9 +59,9 @@ st.set_page_config(page_title="AI simulation: Sheriff of Nottingham inspired", l
 def note_sources() -> dict[str, dict[str, Any]]:
     """Every player that wrote notes in an earlier experiment: label -> {name, notes, model}."""
     out = {}
-    for games in sorted((HERE / "results").glob("*/games.jsonl")):
+    for games in sorted((HERE / "results").rglob("games.jsonl")):
         folder = games.parent
-        if folder.name == "human" or folder.name.endswith("_old_rules"):  # old rules: notes about another game
+        if folder.name == "human" or "archive" in folder.parts:  # archive: old rules or setup, notes about another game
             continue
         notes = notes_by_agent(JsonlStorage(folder))
         try:

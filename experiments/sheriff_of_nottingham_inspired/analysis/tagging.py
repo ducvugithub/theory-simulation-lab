@@ -11,7 +11,7 @@ summaries, plan steps) and the move it made, and records through one tool call:
   levels       which kinds of strategic thinking the text shows (from LEVELS)
   other        strategies not in the list, in a few words each
 
-Results go to results/strategy_tags.jsonl, one line per move, keyed by setting, game,
+Results go to results/claude_newcomer/strategy_tags.jsonl, one line per move, keyed by setting, game,
 step and player; a rerun skips moves already tagged. The judge never sees our expectations
 about what a good move is: only the codebook, the move and the text.
 """
@@ -28,7 +28,7 @@ from enabler.env import load_env
 from enabler.llm.factory import create_llm
 from experiments.sheriff_of_nottingham_inspired.analysis.moves import RESULTS, load_moves
 
-OUT = RESULTS / "strategy_tags.jsonl"
+OUT = RESULTS / "claude_newcomer" / "strategy_tags.jsonl"
 JUDGE = {"provider": "bedrock", "model": "eu.anthropic.claude-haiku-5-5", "aws_region": "eu-north-1",
          "max_tokens": 4000, "effort": "low"}
 

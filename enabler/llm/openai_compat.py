@@ -93,9 +93,46 @@ class OpenAICompatClient(LLMClientBase):
         # (vLLM structured outputs), so every reply is valid JSON with allowed names and values.
         self.structured_output = bool(cfg.get("structured_output"))
         self.max_reasoning_chars = cfg.get("max_reasoning_chars")
+        # thinking (Qwen 3 / 3.5 on vLLM with --reasoning-parser): the model may think before its
+        # reply on the steps the situation marks as key (obs.data["think"]); other steps stay fast.
+        # thinking_max_tokens replaces max_tokens on those steps (thinking plus the reply).
+        self.thinking = bool(cfg.get("thinking"))
+        self.thinking_max_tokens = cfg.get("thinking_max_tokens", 8192)
+        # thinking_sampling: sampling used on thinking steps only (Qwen 3.5 card, thinking mode:
+        # temperature 1.0, top_p 0.95, top_k 20, presence_penalty 1.5, against endless loops).
+        # top_k and min_p are vLLM extras, sent in extra_body.
+        self.thinking_sampling = dict(cfg.get("thinking_sampling") or {})
 
-    def complete(self, system, messages, tools=None) -> LLMResponse:
+    def complete(self, system, messages, tools=None, think: bool = False) -> LLMResponse:
+        resp = self._complete(system, messages, tools, think)
+        if think and not resp.text and resp.stop_reason == "length":
+            # Thinking ran out of tokens before any reply: cut it off there and make the model
+            # decide from it. Its unfinished thinking goes back to it as its own message, then a
+            # "time is up" turn, answered without further thinking. Flagged, since how often a
+            # model cannot finish its thinking is itself a result.
+            cut = [
+                *messages,
+                {"role": "assistant", "content": "My thinking so far (unfinished):\n" + resp.thinking.strip()},
+                {"role": "user", "content": "Time is up. Decide now, based on your thinking above, in the format asked for."},
+            ]
+            final = self._complete(system, cut, tools, False)
+            final.thinking, final.thinking_overflow = resp.thinking, True
+            final.input_tokens += resp.input_tokens
+            final.output_tokens += resp.output_tokens
+            return final
+        return resp
+
+    def _complete(self, system, messages, tools, think: bool) -> LLMResponse:
         kwargs: dict[str, Any] = dict(self.params)
+        if self.thinking:  # the server default may be off; say it per request either way
+            kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": bool(think)}}
+            if think:
+                kwargs["max_tokens"] = self.thinking_max_tokens
+                for k, v in self.thinking_sampling.items():
+                    if k in ("top_k", "min_p", "repetition_penalty"):
+                        kwargs["extra_body"][k] = v
+                    else:
+                        kwargs[k] = v
         if tools and self.tools_in_prompt:
             system = system + "\n\n" + tools_as_text(tools, self.structured_output)
             if self.structured_output:
@@ -116,11 +153,17 @@ class OpenAICompatClient(LLMClientBase):
             except json.JSONDecodeError:
                 calls.append(ActionCall(tc.function.name, {"_unparsed": tc.function.arguments}))
         usage = r.usage
+        extra = choice.message.model_extra or {}
+        thought = extra.get("reasoning_content") or extra.get("reasoning") or ""
+        text = choice.message.content or ""
+        if not text and thought and not think:  # a parser that took a plain reply for thinking
+            text, thought = thought, ""
         return LLMResponse(
-            choice.message.content or "",
+            text,
             r.model,
             calls,
             usage.prompt_tokens if usage else 0,
             usage.completion_tokens if usage else 0,
             choice.finish_reason,
+            thinking=thought,
         )

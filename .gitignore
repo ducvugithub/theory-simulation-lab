@@ -6,5 +6,5 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 # open-model tournament runs: per-move logs are over GitHub's 100 MB limit (kept on Roihu and the laptop)
-experiments/*/results/open_*/steps.jsonl
-experiments/*/results/open_*/job_*.log
+experiments/*/results/**/open_*/steps.jsonl
+experiments/*/results/**/open_*/job_*.log

@@ -37,7 +37,9 @@ for rules, text, legal in states():
     for name, a in cfg["agents"].items():
         llm = OpenAICompatClient(a["llm"])
         try:
-            r = llm.complete(rules, [{"role": "user", "content": text}], tools)
+            think = bool(a["llm"].get("thinking"))  # a thinking player: check a thinking reply too
+            r = llm.complete(rules, [{"role": "user", "content": text}], tools, think=True) if think else \
+                llm.complete(rules, [{"role": "user", "content": text}], tools)
             call = parse_text_call(r.text)
             fatal = None if call else "reply did not parse into a move"
             rule = validate_call(legal, call) if call else None  # game rules beyond the schema
@@ -46,5 +48,8 @@ for rules, text, legal in states():
         status = f"FAILED {fatal}" if fatal else (f"OK (but breaks a game rule: {rule})" if rule else "OK")
         print(f"{name} ({a['llm']['model']}): {status}")
         print("   ", (r.text if r else "")[:300].replace("\n", " "))
+        if r and r.thinking:
+            over = " (ran out: cut off, decided from it)" if r.thinking_overflow else ""
+            print(f"    thinking: {len(r.thinking)} chars, {r.output_tokens} output tokens{over}")
         failed += fatal is not None
 sys.exit(1 if failed else 0)

@@ -1,0 +1,69 @@
+#!/bin/bash
+# Mini tournament 10: Qwen 3.5 only (2B, 4B, 9B, 27B), each model behind one vLLM server shared by
+# two players, one thinking at key steps and one not (configs/open_mini10.yaml). 2 GH200s: 27B alone
+# on GPU 0, the rest on GPU 1. Thinking off by default on the server; thinking players turn it on per
+# request. --reasoning-parser splits the thinking off, so the move schema applies to the reply only.
+# Pilot:  sbatch --export=ALL,MAX_GAMES=2 -t 01:00:00 slurms/open_mini10.job
+# Full:   sbatch slurms/open_mini10.job   (resumes after the pilot's games)
+#SBATCH -A project_2006601
+#SBATCH -J open_mini10
+#SBATCH -p gpumedium
+#SBATCH --gres=gpu:gh200:2
+#SBATCH -c 32
+#SBATCH --mem=96G
+#SBATCH -t 16:00:00
+#SBATCH -o /scratch/project_2006601/ducvu/theory-simulation-lab/logs/%x_%j.log
+
+export CSC_ENV_INIT_NON_INTERACTIVE=yes
+source /etc/profile
+module purge
+module load python-vllm/0.29.0
+export HF_HOME=/scratch/project_2006601/ducvu/hf_cache
+export HF_HUB_OFFLINE=1
+export PYTHONNOUSERSITE=1   # ignore ~/.local packages (QG installs); use the container's own
+export TMPDIR=/scratch/project_2006601/ducvu/tmp
+ROOT=/scratch/project_2006601/ducvu/theory-simulation-lab
+cd $ROOT
+mkdir -p logs/vllm_$SLURM_JOB_ID
+
+# model  port  GPU  share of that GPU's memory (started one at a time so each sees the free memory)
+# ports must match configs/open_mini10.yaml
+SERVERS=(
+  "Qwen/Qwen3.5-27B 8004 0 0.80"
+  "Qwen/Qwen3.5-9B 8003 1 0.32"
+  "Qwen/Qwen3.5-4B 8002 1 0.20"
+  "Qwen/Qwen3.5-2B 8001 1 0.14"
+)
+PIDS=()
+cleanup() { kill "${PIDS[@]}" 2>/dev/null; }
+trap cleanup EXIT
+
+for s in "${SERVERS[@]}"; do
+  set -- $s; model=$1; port=$2; gpu=$3; mem=$4
+  name=$(basename $model)
+  extra=(); case $model in Qwen/Qwen3.5*) extra=(--default-chat-template-kwargs '{"enable_thinking": false}' --max-num-seqs 16 --gdn-prefill-backend triton --reasoning-parser qwen3);; esac   # Qwen 3.5: thinks by default; Mamba cache fits few sequences; the FlashInfer GDN kernel needs cutlass, missing in vllm/0.29.0
+  echo "$(date +%T) starting $model on :$port (GPU $gpu, mem $mem)"
+  CUDA_VISIBLE_DEVICES=$gpu vllm serve "$model" --port $port --gpu-memory-utilization $mem --max-model-len 32768 \
+    --seed 0 --structured-outputs-config '{"backend": "xgrammar", "disable_any_whitespace": true}' "${extra[@]}" > logs/vllm_$SLURM_JOB_ID/$name.log 2>&1 &
+  PIDS+=($!)
+  ok=0
+  for i in $(seq 1 120); do   # up to 10 min per server
+    if curl -sf localhost:$port/v1/models > /dev/null; then ok=1; break; fi
+    if ! kill -0 ${PIDS[-1]} 2>/dev/null; then break; fi
+    sleep 5
+  done
+  if [ $ok -ne 1 ]; then
+    echo "FAILED to start $model; last log lines:"; tail -30 logs/vllm_$SLURM_JOB_ID/$name.log; exit 1
+  fi
+  echo "$(date +%T) $model ready"
+done
+nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+
+echo "$(date +%T) structured-output check"
+PYTHONPATH=$ROOT python scripts/check_structured.py experiments/sheriff_of_nottingham_inspired/configs/open_mini10.yaml || { echo "FAILED structured-output check, stopping"; exit 1; }
+
+echo "$(date +%T) game start"
+python -m experiments.sheriff_of_nottingham_inspired.run run --config open_mini10.yaml ${MAX_GAMES:+--max-games $MAX_GAMES}
+rc=$?
+echo "$(date +%T) game end, exit $rc"
+exit $rc

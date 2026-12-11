@@ -38,4 +38,4 @@ debrief: >-
   they play, as trader and as inspector, and how will you play against them next time?
   Keep it to a few sentences.
 
-storage: {type: jsonl, path: results/newcomer_xhigh}
+storage: {type: jsonl, path: results/claude_newcomer/newcomer_xhigh}

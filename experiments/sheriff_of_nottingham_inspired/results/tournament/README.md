@@ -1,0 +1,11 @@
+# Open-model tournaments
+
+8 open models, 40 games each, 4 players per table, same deals in every run. Each run has FINDINGS.md and RATINGS.md.
+
+| Run | What changed | Main result |
+|---|---|---|
+| `open_mini4` | Baseline for these rules | Honest bags 23%, mixed 39%; Qwen 7B and 14B on top |
+| `open_mini6` | Clearer packing and declaring rules | Honest 30%, mixed 32% |
+| `open_mini7` | + keep-or-repack check after packing | Honest 40%, mixed 26%; honest players rank highest |
+| `open_mini8` | Qwen 2.5 replaced by Qwen 3.5 (4B, 9B, 27B) | Honest 53%; the three Qwen 3.5 models take the top three places |
+| `open_mini9` | Inspector sees stakes, own record and opening count | Cost mentioned in 29% of reasons (was 5%), still 86% opened; Gray wins 19/20 |

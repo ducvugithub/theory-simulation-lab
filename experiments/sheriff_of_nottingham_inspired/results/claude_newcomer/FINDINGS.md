@@ -12,7 +12,7 @@ Cost of the four games: 549 calls, $0.45 at list prices.
 | Game 4A (`newcomer_bold`) | Avery, Blake, Casey + Emery | Emery is a newcomer with a "bold smuggler" persona (prompt only) |
 
 Earlier runs under a wrong declare rule (the declared count could be a lie) are kept in
-`*_old_rules/` and not used here. Since 2026-12-03 the count is always the true number
+`../archive/*_old_rules/` and not used here. Since 2026-12-03 the count is always the true number
 of cards; only the good can be a lie.
 
 ## Per game
