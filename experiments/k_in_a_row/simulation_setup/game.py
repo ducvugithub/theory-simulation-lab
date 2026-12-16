@@ -5,6 +5,12 @@ Everything is visible to both players.
 Params (config -> situation.params):
   size   board width and height (default 3)
   k      marks in a row to win (default: size)
+  view   what the player is shown each turn, besides the moves so far and the empty cells:
+           grid     the board as a grid (default)
+           lines    the grid, plus every line (rows, columns, diagonals) with what is in it,
+                    so nobody has to read a line off the grid
+           threats  the grid and lines, plus the cells where each player would win at once
+                    (a hint: with it, a missed win or block is a planning error, not a reading one)
 
 The first player of a matchup is X and moves first; give both orders in the matchups so each
 model plays both sides. Score: 1 for a win, 0.5 for a draw, 0 for a loss.
@@ -21,15 +27,18 @@ from experiments.k_in_a_row.simulation_setup.actions import Place
 from experiments.k_in_a_row.simulation_setup.board import Board
 
 MARKS = ("X", "O")
+VIEWS = ("grid", "lines", "threats")
 
 
 class KInARow(SituationBase):
-    def __init__(self, agent_ids: list[str], size: int = 3, k: int | None = None) -> None:
+    def __init__(self, agent_ids: list[str], size: int = 3, k: int | None = None, view: str = "grid") -> None:
         k = size if k is None else k
-        super().__init__(agent_ids, size=size, k=k)
+        super().__init__(agent_ids, size=size, k=k, view=view)
         if len(agent_ids) != 2:
             raise ValueError("k in a row needs exactly 2 players")
-        self.size, self.k = size, k
+        if view not in VIEWS:
+            raise ValueError(f"view must be one of {VIEWS}, got {view!r}")
+        self.size, self.k, self.view = size, k, view
         self.mark = dict(zip(agent_ids, MARKS))
         self.reset(0)
 
@@ -66,17 +75,28 @@ class KInARow(SituationBase):
             return "No moves yet."
         return "Moves so far: " + ", ".join(f"{i + 1}. {self.mark[p]} {cell}" for i, (p, cell) in enumerate(self.moves))
 
+    def _lines_text(self) -> str:
+        rows = [f"- {line[0]}-{line[-1]}: " + " ".join(f"{c}={self.board.get(c)}" for c in line) for line in self.board.lines()]
+        return f"Every line of {self.k} (rows, columns, diagonals) and what is in it:\n" + "\n".join(rows)
+
+    def _threats_text(self, agent_id: str) -> str:
+        me, opp = self.mark[agent_id], self.mark[self._other(agent_id)]
+        mine, theirs = self.board.winning_cells(me), self.board.winning_cells(opp)
+        return (f"Cells where you ({me}) would win at once: {', '.join(mine) or 'none'}.\n"
+                f"Cells where {self._other(agent_id)} ({opp}) would win at once: {', '.join(theirs) or 'none'}.")
+
     def active_agents(self) -> list[str]:
         return [self.agent_ids[self.turn]]
 
     def observe(self, agent_id: str) -> Observation:
         empty = self.board.empty()
-        text = (
-            f"Move {len(self.moves) + 1}. You are {self.mark[agent_id]}; it is your turn.\n"
-            f"{self.board.render()}\n"
-            f"{self._history()}\n"
-            f"Empty cells: {', '.join(empty)}"
-        )
+        parts = [f"Move {len(self.moves) + 1}. You are {self.mark[agent_id]}; it is your turn.", self.board.render()]
+        if self.view in ("lines", "threats"):
+            parts.append(self._lines_text())
+        if self.view == "threats":
+            parts.append(self._threats_text(agent_id))
+        parts += [self._history(), f"Empty cells: {', '.join(empty)}"]
+        text = "\n".join(parts)
         return Observation(
             text=text,
             legal_actions=[Place(empty)],
@@ -141,4 +161,5 @@ class KInARow(SituationBase):
             "winner": self.winner,
             "line": self.line,
             "board": self.board.render(),
+            "view": self.view,
         }

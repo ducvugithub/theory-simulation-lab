@@ -1,5 +1,5 @@
 """Build the markdown report: results and Elo, results as X and as O, head to head,
-missed wins and blocks, game length, debriefs, LLM validity and usage."""
+missed wins and blocks, mistakes against perfect play, game length, debriefs, LLM validity and usage."""
 from __future__ import annotations
 
 from typing import Any
@@ -46,6 +46,20 @@ def mistakes_section(rows) -> list[str]:
     ]
 
 
+def perfect_play_section(rows) -> list[str]:
+    if not any(r.get("judged_moves") for r in rows):
+        return []
+    body = [[a, _rate(rs, "optimal", "judged_moves"), _rate(rs, "threw_win", "won_positions"),
+             _rate(rs, "threw_draw", "drawn_positions")] for (a,), rs in group(rows, "agent")]
+    return ["## Mistakes against perfect play", ""] + table(
+        ["agent", "optimal moves", "threw away a won game", "turned a draw into a loss"], body) + [
+        "", "Each move is judged by the result it leaves with best play from both sides from then on (minimax; "
+        "3x3 only). threw away a won game: the player could force a win, and after its move could not. "
+        "turned a draw into a loss: best play gave a draw, and after its move it loses against best play. "
+        "This counts every mistake, also those a one-move check misses, such as allowing a double threat.",
+    ]
+
+
 def report(cfg: dict[str, Any], games: list[dict[str, Any]], steps: list[dict[str, Any]]) -> str:
     if not games:
         return f"# {cfg.get('name', 'k_in_a_row')}\n\nNo finished games.\n"
@@ -53,6 +67,6 @@ def report(cfg: dict[str, Any], games: list[dict[str, Any]], steps: list[dict[st
     p = games[0]["summary"]
     head = [f"# {cfg.get('name', 'k_in_a_row')}", "", f"{len(games)} games on a {p['size']}x{p['size']} board, {p['k']} in a row to win."]
     return join_sections([
-        head, results_section(rows, games), head_to_head_section(rows), mistakes_section(rows),
+        head, results_section(rows, games), head_to_head_section(rows), mistakes_section(rows), perfect_play_section(rows),
         debrief_section(rows), validity_section(steps), usage_section(games, steps),
     ])

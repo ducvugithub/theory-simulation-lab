@@ -1,4 +1,5 @@
-# Scripted players only (free): checks the game and the report. greedy should never lose to random.
+# Scripted players only (free): checks the game and the report. greedy should never lose to
+# random; perfect (minimax) should never lose to anyone, and perfect vs perfect is always a draw.
 name: baselines
 
 situation:
@@ -8,10 +9,17 @@ situation:
 agents:
   random: {type: random, display_name: Avery}
   greedy: {type: greedy, display_name: Blake}
+  perfect: {type: minimax, display_name: Casey}
+  perfect_b: {type: minimax, display_name: Drew}  # a second copy, to play itself
 
 matchups:
   - [random, greedy]
   - [greedy, random]
+  - [random, perfect]
+  - [perfect, random]
+  - [greedy, perfect]
+  - [perfect, greedy]
+  - [perfect, perfect_b]
 
 seeds: [0, 1, 2, 3, 4]
 max_workers: 8

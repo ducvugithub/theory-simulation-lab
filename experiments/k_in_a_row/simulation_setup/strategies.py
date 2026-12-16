@@ -3,10 +3,13 @@
   random   any empty cell
   greedy   wins if it can, else blocks the opponent's winning cell, else takes the cell
            closest to the centre (ties at random). Looks one move ahead, never further.
+  minimax  alpha-beta search (solver.py); max_depth None = perfect play, never loses (3x3);
+           max_depth d = d moves ahead with an open-lines score, for bigger boards
 """
 from __future__ import annotations
 
 from enabler import AgentBase, Decision, Observation
+from experiments.k_in_a_row.simulation_setup import solver
 from experiments.k_in_a_row.simulation_setup.board import Board
 
 
@@ -35,3 +38,19 @@ class Greedy(AgentBase):
             best = min(dist(c) for c in empty)
             cell = self.rng.choice([c for c in empty if dist(c) == best])
         return Decision(obs.legal_actions[0].call(cell=cell))
+
+
+class Minimax(AgentBase):
+    """Alpha-beta search (solver.search), ties at random. max_depth None searches to the end of
+    the game: perfect play, never loses (exact, so 3x3 only). max_depth d looks d moves ahead
+    and judges the positions there by open lines, for bigger boards."""
+
+    def __init__(self, agent_id: str, max_depth: int | None = None, **params) -> None:
+        super().__init__(agent_id, **params)
+        self.max_depth = max_depth
+
+    def act(self, obs: Observation) -> Decision:
+        board: Board = obs.data["board"]
+        if self.max_depth is None and not solver.solvable(board):
+            raise ValueError(f"a full search of a {board.size}x{board.size} board is too slow: set max_depth")
+        return Decision(obs.legal_actions[0].call(cell=self.rng.choice(solver.search_best(board, obs.data["mark"], self.max_depth))))

@@ -31,9 +31,10 @@ def _example(schema: dict[str, Any]) -> str:
     return {"integer": "<number>", "number": "<number>", "boolean": "true|false"}.get(kind, '""')
 
 
-def move_schema(tools: list[dict[str, Any]], max_reasoning_chars: int | None = None) -> dict[str, Any]:
+def move_schema(tools: list[dict[str, Any]], max_reasoning_chars: int | None = None, reasoning: bool = True) -> dict[str, Any]:
     """JSON schema of one reply: a short reasoning, then exactly one of the available moves with
-    allowed values only. Used for constrained decoding, so the reply always parses."""
+    allowed values only. Used for constrained decoding, so the reply always parses.
+    reasoning=False: the move only (answer without a reason first)."""
     moves = [
         {
             "type": "object",
@@ -43,18 +44,20 @@ def move_schema(tools: list[dict[str, Any]], max_reasoning_chars: int | None = N
         }
         for t in tools
     ]
-    reasoning: dict[str, Any] = {"type": "string"}
+    if not reasoning:
+        return {"type": "object", "properties": {"move": {"anyOf": moves}}, "required": ["move"], "additionalProperties": False}
+    field: dict[str, Any] = {"type": "string"}
     if max_reasoning_chars:  # stops runaway replies (a model looping inside the string)
-        reasoning["maxLength"] = max_reasoning_chars
+        field["maxLength"] = max_reasoning_chars
     return {
         "type": "object",
-        "properties": {"reasoning": reasoning, "move": {"anyOf": moves}},
+        "properties": {"reasoning": field, "move": {"anyOf": moves}},
         "required": ["reasoning", "move"],
         "additionalProperties": False,
     }
 
 
-def tools_as_text(tools: list[dict[str, Any]], structured: bool = False) -> str:
+def tools_as_text(tools: list[dict[str, Any]], structured: bool = False, reasoning: bool = True) -> str:
     """The actions as text, with the allowed values and an example reply for each."""
     lines = ["Actions you can take now (use these names and values exactly):"]
     for t in tools:
@@ -65,7 +68,9 @@ def tools_as_text(tools: list[dict[str, Any]], structured: bool = False) -> str:
         args = ", ".join(f'"{k}": {_example(v)}' for k, v in props.items())
         example = f'{{"action": "{t["name"]}", "args": {{{args}}}}}'
         lines.append(f"    e.g. {example}")
-    if structured:
+    if structured and not reasoning:
+        lines.append('Reply with one JSON object: {"move": {"action": "<name>", "args": {...}}}')
+    elif structured:
         lines.append('Reply with one JSON object: {"reasoning": "<your reasoning in one or two sentences>", '
                      '"move": {"action": "<name>", "args": {...}}}')
     else:
@@ -93,6 +98,9 @@ class OpenAICompatClient(LLMClientBase):
         # (vLLM structured outputs), so every reply is valid JSON with allowed names and values.
         self.structured_output = bool(cfg.get("structured_output"))
         self.max_reasoning_chars = cfg.get("max_reasoning_chars")
+        # reasoning (default true): false drops the reasoning field, so the structured reply is the
+        # move only (an answer not shaped by writing a reason first).
+        self.reasoning = bool(cfg.get("reasoning", True))
         # thinking (Qwen 3 / 3.5 on vLLM with --reasoning-parser): the model may think before its
         # reply on the steps the situation marks as key (obs.data["think"]); other steps stay fast.
         # thinking_max_tokens replaces max_tokens on those steps (thinking plus the reply).
@@ -134,11 +142,11 @@ class OpenAICompatClient(LLMClientBase):
                     else:
                         kwargs[k] = v
         if tools and self.tools_in_prompt:
-            system = system + "\n\n" + tools_as_text(tools, self.structured_output)
+            system = system + "\n\n" + tools_as_text(tools, self.structured_output, self.reasoning)
             if self.structured_output:
                 kwargs["response_format"] = {
                     "type": "json_schema",
-                    "json_schema": {"name": "move", "schema": move_schema(tools, self.max_reasoning_chars), "strict": True},
+                    "json_schema": {"name": "move", "schema": move_schema(tools, self.max_reasoning_chars, self.reasoning), "strict": True},
                 }
         elif tools:
             kwargs["tools"] = [{"type": "function", "function": t} for t in tools]

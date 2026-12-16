@@ -66,7 +66,14 @@ echo "$(date +%T) structured-output check"
 PYTHONPATH=$ROOT python scripts/check_structured.py experiments/k_in_a_row/configs/open_k3.yaml || { echo "FAILED structured-output check, stopping"; exit 1; }
 
 echo "$(date +%T) game start"
-python -m experiments.k_in_a_row.run run --config open_k3.yaml
-rc=$?
+# override: sbatch --export=ALL,CONFIGS="open_k3_vs_perfect open_k3_lines open_k3_threats" slurms/open_k3.job
+CONFIGS=${CONFIGS:-"open_k3"}
+rc=0
+for c in $CONFIGS; do
+  python -m experiments.k_in_a_row.run run --config $c.yaml
+  r=$?
+  echo "$(date +%T) $c done, exit $r"
+  [ $r -gt $rc ] && rc=$r
+done
 echo "$(date +%T) game end, exit $rc"
 exit $rc

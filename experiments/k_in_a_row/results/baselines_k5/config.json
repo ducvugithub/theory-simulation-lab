@@ -1,0 +1,88 @@
+{
+  "hash": "66c6231692e2",
+  "config": {
+    "name": "baselines_k5",
+    "situation": {
+      "type": "k_in_a_row",
+      "params": {
+        "size": 5,
+        "k": 4
+      }
+    },
+    "agents": {
+      "random": {
+        "type": "random",
+        "display_name": "Avery"
+      },
+      "greedy": {
+        "type": "greedy",
+        "display_name": "Blake"
+      },
+      "depth2": {
+        "type": "minimax",
+        "max_depth": 2,
+        "display_name": "Casey"
+      },
+      "depth4": {
+        "type": "minimax",
+        "max_depth": 4,
+        "display_name": "Drew"
+      },
+      "depth4_b": {
+        "type": "minimax",
+        "max_depth": 4,
+        "display_name": "Ellis"
+      }
+    },
+    "matchups": [
+      [
+        "random",
+        "depth4"
+      ],
+      [
+        "depth4",
+        "random"
+      ],
+      [
+        "greedy",
+        "depth4"
+      ],
+      [
+        "depth4",
+        "greedy"
+      ],
+      [
+        "depth2",
+        "depth4"
+      ],
+      [
+        "depth4",
+        "depth2"
+      ],
+      [
+        "greedy",
+        "depth2"
+      ],
+      [
+        "depth2",
+        "greedy"
+      ],
+      [
+        "depth4",
+        "depth4_b"
+      ]
+    ],
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "max_workers": 8,
+    "storage": {
+      "type": "jsonl",
+      "path": "results/baselines_k5"
+    }
+  }
+}

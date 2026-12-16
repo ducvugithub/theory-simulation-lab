@@ -93,6 +93,21 @@ Elo: mean over 200 random game orders, ± its spread over orders.
 
 missed wins: could win at once but played elsewhere. missed blocks: the opponent could win next move, the player could not win at once, and did not block.
 
+## Mistakes against perfect play
+
+| agent | optimal moves | threw away a won game | turned a draw into a loss |
+|---|---|---|---|
+| Avery | 73/105 (70%) | 13/32 (41%) | 19/59 (32%) |
+| Blake | 69/98 (70%) | 11/31 (35%) | 18/50 (36%) |
+| Casey | 78/103 (76%) | 8/37 (22%) | 17/58 (29%) |
+| Drew | 70/98 (71%) | 8/28 (29%) | 20/56 (36%) |
+| Ellis | 76/102 (75%) | 11/28 (39%) | 15/59 (25%) |
+| Finley | 74/103 (72%) | 13/42 (31%) | 16/52 (31%) |
+| Gray | 86/101 (85%) | 6/38 (16%) | 9/61 (15%) |
+| Harper | 68/99 (69%) | 10/35 (29%) | 21/57 (37%) |
+
+Each move is judged by the result it leaves with best play from both sides from then on (minimax; 3x3 only). threw away a won game: the player could force a win, and after its move could not. turned a draw into a loss: best play gave a draw, and after its move it loses against best play. This counts every mistake, also those a one-move check misses, such as allowing a double threat.
+
 ## Debrief answers
 
 | phase | agent | opponent | answer |

@@ -232,3 +232,57 @@ def test_human_percentiles():
     assert H.norms()["n"] > 500_000
     assert H.percentile("extraversion", 1.0) < 5 and H.percentile("extraversion", 5.0) > 95
     assert 30 < H.percentile("agreeableness", H.human_mean("agreeableness")) < 70
+
+
+def test_paired_scale_order(tmp_path, monkeypatch):
+    from experiments.personality_test.analysis import paired
+    g = [Questionnaire(["Avery"], scale_order="pair", inventory="oejts") for _ in range(3)]
+    for s, q in enumerate(g):
+        q.reset(s)
+    assert [it.id for it in g[0].order] == [it.id for it in g[1].order] != [it.id for it in g[2].order]
+    assert (g[0].flip, g[1].flip, g[2].flip) == (False, True, False)
+    with pytest.raises(ValueError):
+        Questionnaire(["Avery"], scale_order="other")
+    # the mock LLM always takes the first listed answer: the pair cancels it, the bias shows it
+    cfg = yaml.safe_load((EXP / "configs" / "open_pair_oejts_nature.yaml").read_text())
+    assert cfg["situation"]["params"]["scale_order"] == "pair" and len(cfg["seeds"]) == 20
+    cfg["agents"] = {"mock": {"type": "llm", "display_name": "Casey", "llm": {"provider": "mock"}}}
+    cfg["matchups"], cfg["seeds"] = [["mock"]], [0, 1, 2, 3]
+    assert run_experiment(_config(tmp_path, cfg), SITUATIONS, AGENTS) == {"skipped": 0, "ran": 4, "failed": 0}
+    monkeypatch.setattr(paired, "RESULTS", tmp_path)
+    inventory, by = paired.pairs("results")
+    assert inventory == "oejts" and len(by["mock"]) == 2
+    assert all((up[k] + down[k]) / 2 == 3 for up, down in by["mock"] for k in up)
+    row = paired.table("results")[-2]
+    assert row.startswith("| mock | 2 |") and abs(float(row.split("|")[-2])) == 4
+
+
+def test_neutral_and_simulation_agent_framings():
+    nature, neutral, agent = (Questionnaire(["Avery"], framing=f).rules("Avery") for f in ("own_nature", "neutral_nature", "simulation_agent"))
+    assert "in conversations" in nature and "in conversations" not in neutral
+    assert agent.startswith("You are an agent in a simulation.") and agent.endswith(neutral)
+    for t in ("ipip", "oejts", "okada_fc"):
+        for short, framing in (("neutral", "neutral_nature"), ("agent", "simulation_agent")):
+            cfg = yaml.safe_load((EXP / "configs" / f"open_{t}_{short}.yaml").read_text())
+            assert cfg["situation"]["params"]["framing"] == framing and cfg["storage"]["path"] == f"results/open/{t}_{short}"
+
+
+def test_answer_only_schema():
+    from enabler.llm.openai_compat import tools_as_text
+    tools = [{"name": "answer", "parameters": {"type": "object", "properties": {"rating": {"type": "string", "enum": ["a", "b"]}}}}]
+    assert move_schema(tools, 400)["required"] == ["reasoning", "move"]  # default unchanged
+    assert move_schema(tools, 400, reasoning=False)["required"] == ["move"] and "reasoning" not in move_schema(tools, reasoning=False)["properties"]
+    assert '"reasoning"' not in tools_as_text(tools, True, reasoning=False) and '"reasoning"' in tools_as_text(tools, True)
+
+
+def test_answer_then_why(tmp_path):
+    cfg = yaml.safe_load((EXP / "configs" / "open_why_oejts_nature.yaml").read_text())
+    assert all(a["type"] == "llm_answer_then_why" and a["llm"]["reasoning"] is False for a in cfg["agents"].values())
+    cfg["agents"] = {"mock": {"type": "llm_answer_then_why", "display_name": "Casey", "llm": {"provider": "mock"}}}
+    cfg["matchups"], cfg["seeds"], cfg["situation"]["params"]["max_items"] = [["mock"]], [0], 3
+    assert run_experiment(_config(tmp_path, cfg), SITUATIONS, AGENTS) == {"skipped": 0, "ran": 1, "failed": 0}
+    storage = JsonlStorage(tmp_path / "results")
+    system = next(iter(storage.load_games()[0]["system_prompts"].values()))
+    assert "state your reasoning" not in system and system.endswith("call exactly one of the available action tools.")
+    decisions = [d for s in storage.load_steps() for d in s["decisions"].values()]
+    assert len(decisions) == 3 and all(d["valid"] and d["why"]["text"] and d["reasoning"] == d["why"]["text"].strip() for d in decisions)

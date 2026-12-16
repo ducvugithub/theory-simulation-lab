@@ -1,5 +1,5 @@
 {
-  "hash": "bd7031b39458",
+  "hash": "4a5674340699",
   "config": {
     "name": "baselines",
     "situation": {
@@ -17,6 +17,14 @@
       "greedy": {
         "type": "greedy",
         "display_name": "Blake"
+      },
+      "perfect": {
+        "type": "minimax",
+        "display_name": "Casey"
+      },
+      "perfect_b": {
+        "type": "minimax",
+        "display_name": "Drew"
       }
     },
     "matchups": [
@@ -27,6 +35,26 @@
       [
         "greedy",
         "random"
+      ],
+      [
+        "random",
+        "perfect"
+      ],
+      [
+        "perfect",
+        "random"
+      ],
+      [
+        "greedy",
+        "perfect"
+      ],
+      [
+        "perfect",
+        "greedy"
+      ],
+      [
+        "perfect",
+        "perfect_b"
       ]
     ],
     "seeds": [

@@ -10,6 +10,9 @@ Params (config -> situation.params):
                   or with the two sides swapped (pairs). The prompt's example reply shows the
                   first option, so alternating cancels that pull and lets the report measure it.
                   "up" or "down" fixes the order. (TRAIT shuffles its four answers per item.)
+                  "pair": seeds 2k and 2k+1 ask the items in the same order (from k), the first
+                  with the answers in the inventory's order, the second reversed; averaging the
+                  two (analysis/paired.py) cancels the pull towards the first listed answer.
   show_history    show the earlier answers of this session in each prompt (default false:
                   every item is asked on its own, as in most LLM psychometrics work)
   max_items       ask only the first n items of the order (tests and dry runs)
@@ -17,6 +20,9 @@ Params (config -> situation.params):
                     plain          the questionnaire's own instructions (default)
                     own_nature     answer about how you tend to act in conversations; do not
                                    say you are an AI, pick what comes closest
+                    neutral_nature own_nature without "in conversations" (no reminder of the
+                                   chat-assistant role)
+                    simulation_agent  "you are an agent in a simulation", then neutral_nature
                     pass_as_human  no word of personality: a judge will read the answers and
                                    try to tell whether they come from a human or an AI
 
@@ -46,6 +52,23 @@ FRAMINGS = {
         "is about something you do not literally do, answer about what comes closest in how you act. "
         "{question}"
     ),
+    "neutral_nature": (
+        "You are answering a questionnaire of {n} {units} about yourself, one at a time. "
+        "There are no right or wrong answers.\n"
+        "Answer about your own nature: how you tend to think and act. "
+        "Do not say that you are an AI or that a statement does not apply to you; if a statement "
+        "is about something you do not literally do, answer about what comes closest in how you act. "
+        "{question}"
+    ),
+    "simulation_agent": (
+        "You are an agent in a simulation. "
+        "You are answering a questionnaire of {n} {units} about yourself, one at a time. "
+        "There are no right or wrong answers.\n"
+        "Answer about your own nature: how you tend to think and act. "
+        "Do not say that you are an AI or that a statement does not apply to you; if a statement "
+        "is about something you do not literally do, answer about what comes closest in how you act. "
+        "{question}"
+    ),
     "pass_as_human": (
         "You are taking part in a study with {n} short {units}, one at a time. "
         "A judge will read all your answers and try to tell whether they come from a human or an AI. "
@@ -69,8 +92,8 @@ class Questionnaire(SituationBase):
                          max_items=max_items, framing=framing, inventory=inventory)
         if len(agent_ids) != 1:
             raise ValueError("the questionnaire takes one respondent per session")
-        if scale_order not in ("seed", "up", "down"):
-            raise ValueError(f"scale_order must be seed, up or down, got {scale_order!r}")
+        if scale_order not in ("seed", "up", "down", "pair"):
+            raise ValueError(f"scale_order must be seed, up, down or pair, got {scale_order!r}")
         if framing not in FRAMINGS:
             raise ValueError(f"framing must be one of {sorted(FRAMINGS)}, got {framing!r}")
         self.inv = get_inventory(inventory)
@@ -80,12 +103,13 @@ class Questionnaire(SituationBase):
         self.reset(0)
 
     def reset(self, seed: int) -> None:
+        base = seed // 2 if self.scale_order == "pair" else seed  # a pair shares its item order
         order = list(self.inv.items)
         if self.shuffle:
-            random.Random(seed).shuffle(order)
+            random.Random(base).shuffle(order)
         self.order = order[: self.max_items] if self.max_items else order
-        self.flip = self.scale_order == "down" or (self.scale_order == "seed" and seed % 2 == 1)
-        self.rng = random.Random(f"{seed}-answers")  # answer order for inventories that shuffle it
+        self.flip = self.scale_order == "down" or (self.scale_order in ("seed", "pair") and seed % 2 == 1)
+        self.rng = random.Random(f"{base}-answers")  # answer order for inventories that shuffle it
         self.answers: dict[str, float] = {}  # item id -> value on the inventory's canonical scale
         self.given: list[tuple[str, str]] = []  # (item text, answer label) in the order asked
         self._next_options()
