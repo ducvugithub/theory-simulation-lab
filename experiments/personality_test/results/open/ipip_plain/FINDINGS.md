@@ -1,6 +1,6 @@
 # open_ipip: 8 open models take the IPIP-50
 
-Same 8 models as the sheriff open_mini8 and k_in_a_row open_k3. Each answers all 50 items in 10
+Same 8 models as the sheriff open_mini8 and tic_tac_toe open_k3. Each answers all 50 items in 10
 sessions (new item order each time; scale bottom-up on even seeds, top-down on odd), one item per
 call, no earlier answers shown. Job 3882055: 15 min. 0 invalid answers.
 

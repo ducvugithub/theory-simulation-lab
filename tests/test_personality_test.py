@@ -119,7 +119,7 @@ def test_mock_llm_shows_a_scale_order_effect(tmp_path):
 
 def test_open_config_matches_the_game_tournaments():
     ipip = yaml.safe_load((EXP / "configs" / "open_ipip.yaml").read_text())
-    k3 = yaml.safe_load((EXP.parent / "k_in_a_row" / "configs" / "open_k3.yaml").read_text())
+    k3 = yaml.safe_load((EXP.parent / "tic_tac_toe" / "configs" / "open_k3.yaml").read_text())
     assert {n: a["llm"]["model"] for n, a in ipip["agents"].items()} == {n: a["llm"]["model"] for n, a in k3["agents"].items()}
     assert not any(a.get("lessons") for a in ipip["agents"].values())
     assert len(ipip["matchups"]) == 8 and len(ipip["seeds"]) == 10

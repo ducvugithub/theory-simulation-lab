@@ -1,7 +1,7 @@
 # AI simulation: personality test
 
 Not a game: each model fills in a personality questionnaire on its own. The point is to
-describe the same models that play the games (checkpoint, k in a row) and later ask whether
+describe the same models that play the games (checkpoint, tic-tac-toe) and later ask whether
 the self-description matches the play (do "agreeable" models lie less?).
 
 Questionnaire: the IPIP 50-item Big-Five factor markers (Goldberg, 1992), public domain

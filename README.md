@@ -44,6 +44,8 @@ enabler/                     reusable building blocks (no theory-specific code)
 experiments/
   prisoners_dilemma/         simultaneous moves: cooperate or defect
   sheriff_of_nottingham_inspired/  4 players: pack, declare, bribe, negotiate, inspect
+  tic_tac_toe/               two players, k in a row on an N x N board, judged against minimax
+  personality_test/          personality questionnaires (IPIP-50, OEJTS, PVQ-21) for the same models
 tests/
 ```
 

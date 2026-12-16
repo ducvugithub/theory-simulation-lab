@@ -1,7 +1,7 @@
 # Answer first, then asked why (agent llm_answer_then_why, llm reasoning: false): re-run of open_ipip_nature.yaml with no reasoning before the answer.
 # open_ipip with framing 'own_nature' (see FRAMINGS in simulation_setup/game.py); everything else as open_ipip,
 # which is the 'plain' baseline. Job: slurms/open_ipip_framing.job runs this and the other framing.
-# Open-model personality test (open_ipip): the 8 models of the sheriff open_mini8 and k_in_a_row
+# Open-model personality test (open_ipip): the 8 models of the sheriff open_mini8 and tic_tac_toe
 # open_k3, same names, models and ports (job: slurms/open_ipip_framing.job). Each model answers the
 # IPIP-50 in 10 sessions (seeds 0-9): a new item order each time, and the scale listed bottom-up on
 # even seeds, top-down on odd ones. Items are asked one at a time with no memory of earlier answers.
