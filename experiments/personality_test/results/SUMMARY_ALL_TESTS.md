@@ -234,7 +234,7 @@ Humans answered on a disagree–agree scale and the models on "inaccurate–accu
 
 ## 7. Temperature 0 check (open models)
 
-The 8 open models again at temperature 0 instead of 0.7, everything else the same (IPIP-50, Okada, OEJTS; own-nature framing; job 3905649; results in `open_t0/`). The question order and answer order still change per try, so the 10 tries are not identical.
+The 8 open models again at temperature 0 instead of 0.7, everything else the same (IPIP-50, Okada, OEJTS; own-nature framing; job 3905649; results in `open_models/temperature_0/`). The question order and answer order still change per try, so the 10 tries are not identical.
 
 | Model (player) | IPIP-50 | Okada | OEJTS | IPIP-50 / OEJTS | All three |
 |---|---|---|---|---|---|

@@ -1,7 +1,7 @@
 # Framing comparison: plain vs own_nature vs pass_as_human
 
 Same 8 models, items, orders and settings; only the instructions differ (FRAMINGS in
-simulation_setup/game.py). Runs (in ../open/): ipip_plain (, job 3882055), ipip_nature and
+simulation_setup/game.py). Runs (in ../open_models/main/): ipip_plain (, job 3882055), ipip_nature and
 ipip_human (job 3885544). 10 sessions x 50 items per model each. Values: plain / nature / human.
 
 | Player | Model | mentions AI | keying gap | mean raw answer |

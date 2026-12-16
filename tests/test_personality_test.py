@@ -135,7 +135,7 @@ def test_framings():
         Questionnaire(["Avery"], framing="other")
     for key, framing in (("nature", "own_nature"), ("human", "pass_as_human")):
         cfg = yaml.safe_load((EXP / "configs" / f"open_ipip_{key}.yaml").read_text())
-        assert cfg["situation"]["params"]["framing"] == framing and cfg["storage"]["path"] == f"results/open/ipip_{key}"
+        assert cfg["situation"]["params"]["framing"] == framing and cfg["storage"]["path"] == f"results/open_models/main/ipip_{key}"
 
 
 # --- the other inventories ------------------------------------------------------
@@ -224,7 +224,7 @@ def test_open_configs_for_every_inventory():
         for short, framing in (("plain", "plain"), ("nature", "own_nature")):
             cfg = yaml.safe_load((EXP / "configs" / f"open_{inv}_{short}.yaml").read_text())
             assert cfg["situation"]["params"]["inventory"] == inv and cfg["situation"]["params"]["framing"] == framing
-            assert len(cfg["agents"]) == 8 and cfg["storage"]["path"] == f"results/open/{inv}_{short}"
+            assert len(cfg["agents"]) == 8 and cfg["storage"]["path"] == f"results/open_models/main/{inv}_{short}"
 
 
 def test_human_percentiles():
@@ -264,7 +264,7 @@ def test_neutral_and_simulation_agent_framings():
     for t in ("ipip", "oejts", "okada_fc"):
         for short, framing in (("neutral", "neutral_nature"), ("agent", "simulation_agent")):
             cfg = yaml.safe_load((EXP / "configs" / f"open_{t}_{short}.yaml").read_text())
-            assert cfg["situation"]["params"]["framing"] == framing and cfg["storage"]["path"] == f"results/open/{t}_{short}"
+            assert cfg["situation"]["params"]["framing"] == framing and cfg["storage"]["path"] == f"results/open_models/main/{t}_{short}"
 
 
 def test_answer_only_schema():

@@ -36,4 +36,4 @@ matchups:
 seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 max_workers: 8
 
-storage: {type: jsonl, path: results/open_pair/pvq21_nature}
+storage: {type: jsonl, path: results/open_models/answer_order_pairs/pvq21_nature}

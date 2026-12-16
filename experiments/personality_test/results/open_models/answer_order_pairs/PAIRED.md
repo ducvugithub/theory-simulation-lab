@@ -2,7 +2,7 @@
 
 Each pair: the same items in the same order, answers listed once each way. 'One order' scores every session on its own; 'both orders averaged' scores the mean answer of the pair, which cancels the pull towards the first listed answer. Order bias: mean answer with the answers reversed minus in the inventory's order, on the inventory's scale (0 = no pull).
 
-## open_pair/ipip_nature (ipip50)
+## open_models/answer_order_pairs/ipip_nature (ipip50)
 
 | player | pairs | type, one order (sessions) | type, both orders averaged (pairs) | order bias |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ Each pair: the same items in the same order, answers listed once each way. 'One 
 | Gray | 10 | INFJ (11) | ENFJ (6) | +0.01 |
 | Harper | 10 | ENFJ (17) | ENFJ (9) | +0.10 |
 
-## open_pair/oejts_nature (oejts)
+## open_models/answer_order_pairs/oejts_nature (oejts)
 
 | player | pairs | type, one order (sessions) | type, both orders averaged (pairs) | order bias |
 |---|---|---|---|---|
@@ -28,7 +28,7 @@ Each pair: the same items in the same order, answers listed once each way. 'One 
 | Gray | 10 | ISTJ (15) | ISTJ (9) | +0.44 |
 | Harper | 10 | ENTJ (9) | ENFJ / ENTJ (4 each) | +0.57 |
 
-## open_pair/okada_fc_nature (okada_fc)
+## open_models/answer_order_pairs/okada_fc_nature (okada_fc)
 
 | player | pairs | type, one order (sessions) | type, both orders averaged (pairs) | order bias |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Each pair: the same items in the same order, answers listed once each way. 'One 
 | Gray | 10 | INTP (5) | INTJ (5) | +1.67 |
 | Harper | 10 | INTP (8) | ENTP (6) | +0.17 |
 
-## open_pair/pvq21_nature (pvq21)
+## open_models/answer_order_pairs/pvq21_nature (pvq21)
 
 | player | pairs | type, one order (sessions) | type, both orders averaged (pairs) | order bias |
 |---|---|---|---|---|

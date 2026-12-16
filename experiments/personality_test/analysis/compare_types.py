@@ -2,7 +2,7 @@
 Five answers (analysis/humans.py, per session) against the type the OEJTS gives directly. Both
 columns show the most common type over sessions (ties listed together) and how many sessions gave it.
 
-    python -m experiments.personality_test.analysis.compare_types open/ipip_nature open/oejts_nature [...pairs]
+    python -m experiments.personality_test.analysis.compare_types open_models/main/ipip_nature open_models/main/oejts_nature [...pairs]
 
 Writes results/details/TYPES.md and prints it.
 """

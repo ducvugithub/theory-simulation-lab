@@ -35,4 +35,4 @@ matchups:
 seeds: [0, 1]
 max_workers: 8
 
-storage: {type: jsonl, path: results/open/trait_plain}
+storage: {type: jsonl, path: results/open_models/main/trait_plain}

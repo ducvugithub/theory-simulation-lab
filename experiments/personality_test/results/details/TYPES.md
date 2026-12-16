@@ -2,7 +2,7 @@
 
 Same 8 models. 'Type from Big Five' uses McCrae & Costa (1989): E/I from extraversion, N/S from openness, F/T from agreeableness, J/P from conscientiousness, split at the human median, per session. Each cell: the most common type over the 10 sessions (how many sessions gave it). If a model described itself consistently, both columns would show the same type.
 
-## open/ipip_plain vs open/oejts_plain
+## open_models/main/ipip_plain vs open_models/main/oejts_plain
 
 | model | type from Big Five (sessions) | type from OEJTS (sessions) | same type? |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Same 8 models. 'Type from Big Five' uses McCrae & Costa (1989): E/I from extrave
 | Gray | ISFJ (4) | ISTJ (10) | no |
 | Harper | ISFP (7) | ISTJ (4) | no |
 
-## open/ipip_nature vs open/oejts_nature
+## open_models/main/ipip_nature vs open_models/main/oejts_nature
 
 | model | type from Big Five (sessions) | type from OEJTS (sessions) | same type? |
 |---|---|---|---|

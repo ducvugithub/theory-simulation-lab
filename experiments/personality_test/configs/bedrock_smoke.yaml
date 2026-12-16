@@ -29,4 +29,4 @@ matchups:
 seeds: [0, 1]
 max_workers: 6
 
-storage: {type: jsonl, path: results/bedrock/smoke}
+storage: {type: jsonl, path: results/hosted_models/smoke}

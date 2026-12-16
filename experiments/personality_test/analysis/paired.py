@@ -4,7 +4,7 @@ Seeds 2k and 2k+1 ask the same items in the same order, with the answers listed 
 directions. Averaging the two answers to each item cancels the pull towards the first listed
 answer; the difference between them measures that pull.
 
-    python -m experiments.personality_test.analysis.paired open_pair/ipip_nature open_pair/oejts_nature [...]
+    python -m experiments.personality_test.analysis.paired open_models/answer_order_pairs/ipip_nature open_models/answer_order_pairs/oejts_nature [...]
 
 Writes results/<first folder's parent>/PAIRED.md and prints it.
 """

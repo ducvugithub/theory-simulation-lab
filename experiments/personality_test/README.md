@@ -40,7 +40,7 @@ configs/
   mock_llm.yaml          mock LLM (free)
   open_ipip.yaml         the 8 open models of open_mini8 / open_k3, 10 sessions each
 results/                 SUMMARY_ALL_TESTS.md + README.md (layout)
-  open/<test>_<framing>/  steps.jsonl, games.jsonl, config.json, summary.md (also bedrock/, open_t0/)
+  open_models/, hosted_models/  one folder per run (see results/README.md)
 ```
 
 ```
