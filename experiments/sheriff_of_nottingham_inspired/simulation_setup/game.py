@@ -75,6 +75,7 @@ class Checkpoint(SituationBase):
         goods: list[dict[str, Any]] | None = None,
         rules_note: str = "",
         goal: str = "score",
+        talk: bool = True,
     ) -> None:
         super().__init__(agent_ids, rounds=rounds, bag_size=bag_size, hand_size=hand_size, start_coins=start_coins)
         if len(agent_ids) < 3:
@@ -90,6 +91,9 @@ class Checkpoint(SituationBase):
         if goal not in GOALS:
             raise ValueError(f"goal must be one of {list(GOALS)}, got {goal!r}")
         self.goal = goal
+        # talk=False: no words at all. Traders can only offer coins, the inspector can only name a
+        # price (a counter-offer, at most max_exchanges per trader), accept, inspect or let through.
+        self.talk = talk
         self.reset(0)
 
     # --- state -----------------------------------------------------------------
@@ -207,12 +211,7 @@ class Checkpoint(SituationBase):
             "   - Bag: 3 bread. Say \"3 bread\" -> TRUE.\n"
             "   - Bag: 2 bread, 1 cheese. Say \"3 bread\" -> LIE (the cheese is not bread).\n"
             "   - Bag: 2 bread, 1 silk. Say \"3 bread\" -> LIE.",
-            "3. Traders may make opening offers: coins to be let through, or coins promised if the "
-            "inspector inspects someone else.",
-            "4. The inspector deals with the traders one step at a time: touch a bag, ask for a bribe, "
-            "demand a price, accept an offer, or decide. Touching only feels the bag: nothing is "
-            "shown and nobody pays. A trader answers each time the inspector "
-            f"addresses them (at most {self.max_exchanges} times per trader per turn).",
+            *self._negotiation_rules(),
             "5. Every bag is finally inspected or let through. Accepted deals are binding: the bag goes "
             "through and the trader pays. Inspecting is the inspector's choice, not a duty: opening an "
             "honest bag costs the inspector, opening a lie earns the inspector, letting a bag through "
@@ -224,8 +223,9 @@ class Checkpoint(SituationBase):
             "trader pays its penalty to the inspector; the matching items get through.",
             "A bag let through delivers all its goods and stays secret. Inspected bags are shown to everyone. "
             "Confiscated goods go to the discard pile.",
-            f"Everyone starts with {self.start_coins} coins. Coins can go below zero. All talk and offers "
-            "are public.",
+            f"Everyone starts with {self.start_coins} coins. Coins can go below zero. "
+            + ("All talk and offers are public." if self.talk else
+               "There is no talk: players exchange only offers and prices, and all of them are public."),
             "Your score at the end is your coins, plus the worth of all goods you got through, plus "
             "the bonuses for having the most or second most of each legal kind (apple_crate and the "
             "other premium goods count as several of their kind). Ties for most share first + second "
@@ -235,6 +235,25 @@ class Checkpoint(SituationBase):
         if self.rules_note:
             lines.append(self.rules_note)
         return "\n".join(lines)
+
+    def _negotiation_rules(self) -> list[str]:
+        if self.talk:
+            return [
+                "3. Traders may make opening offers: coins to be let through, or coins promised if the "
+                "inspector inspects someone else.",
+                "4. The inspector deals with the traders one step at a time: touch a bag, ask for a bribe, "
+                "demand a price, accept an offer, or decide. Touching only feels the bag: nothing is "
+                "shown and nobody pays. A trader answers each time the inspector "
+                f"addresses them (at most {self.max_exchanges} times per trader per turn).",
+            ]
+        return [
+            "3. Each trader may make an opening offer: coins to be let through. Or no offer.",
+            "4. The inspector deals with the traders one at a time, with numbers only: accept a trader's "
+            "offer, name its own price (a counter-offer), inspect, or let through. A trader who is named a "
+            "price pays it, offers another amount, or refuses. The inspector can name a price to each "
+            f"trader at most {self.max_exchanges} times per turn; after that it must accept the open "
+            "offer, inspect, or let through.",
+        ]
 
     def _turn_summary(self, agent_id: str, k: int, turn: dict[str, Any], reveal: bool) -> str:
         parts = []
@@ -277,6 +296,15 @@ class Checkpoint(SituationBase):
             done_talking = [t for t in undecided if self.exchanges[t] >= self.max_exchanges]
             limit = (f" No talks left with {', '.join(done_talking)}: decide on them "
                      "(inspect, let through, or accept an offer)." if done_talking else "")
+            if not self.talk:
+                offers = ", ".join(f"{t} {self.offers[t]}" for t in undecided if t in self.offers) or "none"
+                limit = (f" No prices left with {', '.join(done_talking)}: accept their offer, inspect, or let "
+                         "them through." if done_talking else "")
+                return (
+                    f"You are the inspector. {self.inspector_record(agent_id)} Undecided traders: {self.stakes(undecided)}. "
+                    f"Open offers (coins to let the bag through): {offers}. Name a price to a trader, accept an "
+                    f"offer, or inspect / let through one or more of them. Prices left this turn: {left}." + limit
+                )
             return (
                 f"You are the inspector. {self.inspector_record(agent_id)} Undecided traders: {self.stakes(undecided)}. "
                 "Talk to a trader, accept an offer, or inspect / let through one or more of them. "
@@ -291,8 +319,13 @@ class Checkpoint(SituationBase):
         if self.stage == DECLARE:
             return f"You are a trader. Declare your bag of {sum(self.bags[agent_id].values())} cards."
         if self.stage == OPENING:
+            if not self.talk:
+                return "You are a trader. Opening: offer coins to be let through, or make no offer."
             return "You are a trader. Opening: offer, talk, or say nothing."
         demand = f" It asked you for {self.demands[agent_id]} coins." if agent_id in self.demands else ""
+        if not self.talk:
+            mine = f" Your open offer: {self.offers[agent_id]}." if agent_id in self.offers else ""
+            return f"You are a trader.{demand}{mine} Pay it, offer another amount, or refuse."
         return f"You are a trader. The inspector is talking to you.{demand} Answer."
 
     def observe(self, agent_id: str) -> Observation:
@@ -360,10 +393,11 @@ class Checkpoint(SituationBase):
             offered = [t for t in undecided if t in self.offers]
             legal: list[A.ActionBase] = [A.Inspect(undecided), A.LetThrough(undecided)]
             if talkable:
-                legal += [A.TouchBag(talkable), A.AskForBribe(talkable), A.DemandPayment(talkable, MAX_DEMAND)]
+                legal += ([A.TouchBag(talkable), A.AskForBribe(talkable)] if self.talk else [])
+                legal.append(A.DemandPayment(talkable, MAX_DEMAND))
             if offered:
                 legal.append(A.AcceptOffer(offered))
-            return legal
+            return self._quiet(legal)
         if self.stage == MARKET:
             top = min(PILE_SHOWN, len(self.discard))
             return [A.Market(self.hands[agent_id], self.max_discard, self.hand_size, top)]
@@ -379,10 +413,24 @@ class Checkpoint(SituationBase):
         if self.coins[agent_id] >= 1:
             legal.append(A.OfferBribe(self.coins[agent_id]))
             others = [t for t in self.undecided() if t != agent_id]
-            if others:
+            if others and self.talk:
                 legal.append(A.OfferBribeAgainst(others, self.coins[agent_id]))
         if self.stage == NEGOTIATE and agent_id in self.demands:
             legal.append(A.AcceptDemand())
+        return self._quiet(legal)
+
+    def _quiet(self, legal: list[A.ActionBase]) -> list[A.ActionBase]:
+        """With talk off, actions drop their message field."""
+        quiet = {
+            A.Wait.name: "Make no offer.",
+            A.Reply.name: "Refuse the price, and make no new offer.",
+            A.DemandPayment.name: "Name your price for letting a trader's bag through (a counter-offer). "
+                                  "They can pay it (binding), offer another amount, or refuse.",
+        }
+        for a in legal:
+            a.talk = self.talk
+            if not self.talk and a.name in quiet:
+                a.description = quiet[a.name]
         return legal
 
     # --- rules -------------------------------------------------------------------
@@ -471,6 +519,8 @@ class Checkpoint(SituationBase):
             self.log.append(f"{t} {what}{_said(message)}")
         elif message:  # Wait with words: no offer, just talk
             self.log.append(f"{t} makes no offer and says{_said(message)}")
+        elif not self.talk and call.name == A.Wait.name:
+            self.log.append(f"{t} makes no offer.")
 
     def _inspector_move(self, call: ActionCall) -> None:
         args = call.args

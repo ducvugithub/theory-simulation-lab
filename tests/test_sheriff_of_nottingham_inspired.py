@@ -457,3 +457,80 @@ def test_key_steps_for_thinking():
     if g.awaiting:
         g.step({g.awaiting: ActionCall("reply", {"message": ""})})
     assert g.active_agents() == ["p0"] and not think("p0")  # later moves of the same turn
+
+
+def test_no_talk_numbers_only():
+    """talk=False: no message fields, no touching or asking, no bribes against others, and at most
+    max_exchanges prices per trader; random play still finishes."""
+    g = Checkpoint(["p0", "p1", "p2", "p3"], rounds=1, max_exchanges=3, talk=False)
+    assert "There is no talk" in g.rules("p0") and "touch" not in g.rules("p0")
+    rng = random.Random(0)
+    names = set()
+    for _ in range(2000):
+        if g.done:
+            break
+        calls = {}
+        for a in g.active_agents():
+            legal = g.observe(a).legal_actions
+            for act in legal:
+                names.add(act.name)
+                assert "message" not in act.to_tool()["parameters"]["properties"]
+            calls[a] = rng.choice(legal).random_call(rng)
+        g.step(calls)
+        assert all(v <= 3 for v in g.exchanges.values())
+    assert g.done
+    assert names.isdisjoint({"touch_bag", "ask_for_bribe", "offer_bribe_against"})
+    assert {"demand_payment", "offer_bribe", "inspect"} <= names
+
+
+def test_rule_bot_honest_by_value_and_inspects_by_size():
+    from experiments.sheriff_of_nottingham_inspired.simulation_setup.strategies import RuleBased
+
+    cat = Catalogue()
+    honest = RuleBased("p1", lie_rate=0, pack_by_value=True)
+    honest.setup("rules", "seed")
+    hand = {"apples": 3, "chicken": 2, "wine": 1}
+    # 2 chicken (10) beat 3 apples (6); the bag is honest
+    d = {"turn": 0, "catalogue": cat, "hand": hand, "bag_size": 5}
+    assert honest._plan(d) == ({"chicken": 2}, "chicken", 2)
+    # at the market it swaps away the wine and the apples, keeps the chicken
+    m = honest._trader({**d, "stage": "market"}).args
+    assert m["wine"] == 1 and m["apples"] == 3 and m["chicken"] == 0
+
+    insp = RuleBased("p2", inspect_by_size=[1.0, 0.0, 0.0, 1.0], accept_per_good=2)
+    insp.setup("rules", "seed")
+    base = {"turn": 0, "offers": {}, "demands": {}, "exchanges": {"a": 0, "b": 0, "c": 0}}
+    decl = {"a": ("apples", 1), "b": ("bread", 3), "c": ("cheese", 5)}
+    call = insp._inspector({**base, "undecided": ["a", "b", "c"], "declarations": decl})
+    assert call.name == "inspect" and call.args["players"] == ["a", "c"]  # size 5 uses the last entry
+    # an offer of 2 per declared good is accepted, less is not
+    call = insp._inspector({**base, "turn": 1, "undecided": ["b", "c"], "declarations": decl, "offers": {"b": 6, "c": 9}})
+    assert call.args == {"player": "b"}
+
+
+def test_rule_bots_play_a_no_talk_game():
+    g = Checkpoint(["p0", "p1", "p2", "p3"], rounds=1, talk=False, max_exchanges=3)
+    from experiments.sheriff_of_nottingham_inspired.simulation_setup.strategies import RuleBased
+
+    bots = {
+        "p0": RuleBased("p0", lie_rate=0, pack_by_value=True, inspect_by_size=[0.5, 0.2, 0.2, 0.65, 0.8]),
+        "p1": RuleBased("p1", lie_rate=0, pack_by_value=True, inspect_by_size=[0.5, 0.2, 0.2, 0.65, 0.8], accept_per_good=2),
+        "p2": RuleBased("p2", lie_rate=0.7, bribe_tiers=True, opening_bribe=True, inspect_rate=0.5),
+        "p3": RuleBased("p3", lie_rate=0.3, max_bribe=3, inspect_rate=0.5, min_bribe=2),
+    }
+    for b in bots.values():
+        b.setup("rules", "seed")
+    lies = {"p0": 0, "p1": 0}
+    while not g.done:
+        calls = {}
+        for a in g.active_agents():
+            obs = g.observe(a)
+            call = bots[a].act(obs).action
+            legal = [x for x in obs.legal_actions if x.name == call.name]
+            assert legal and legal[0].validate(dict(call.args)) is None, call
+            if obs.data["stage"] == "declare" and a in lies:
+                good, count = bots[a]._plan(obs.data)[1:]
+                lies[a] += obs.data["my_bag"] != {good: count}
+            calls[a] = call
+        g.step(calls)
+    assert lies == {"p0": 0, "p1": 0}

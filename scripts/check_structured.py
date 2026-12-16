@@ -15,7 +15,8 @@ cfg = yaml.safe_load(open(sys.argv[1]))
 def states() -> list[tuple[str, str, object]]:
     """Two test states: a trader's first market move, and the inspector's first choice
     (several moves at once), reached by random play."""
-    game = Checkpoint(["Avery", "Blake", "Casey", "Drew"], rounds=1)
+    params = {k: v for k, v in (cfg.get("situation", {}).get("params") or {}).items() if k in ("talk", "max_exchanges")}
+    game = Checkpoint(["Avery", "Blake", "Casey", "Drew"], rounds=1, **params)  # same talk rules as the run
     game.reset(0)
     rng = random.Random(0)
     out = []

@@ -13,8 +13,15 @@ Trader params:
                   turn from the first tier the stake fits (last tier: null = no limit);
                   true uses DEFAULT_TIERS.
                   Pays a demand up to 1.5x its own bribe.
+  pack_by_value   pick the legal good with the highest count x value (not just the most
+                  cards); an honest player (lie_rate 0) also swaps away every other good
+                  at the market, to collect that one
 Inspector params:
   inspect_rate    chance of inspecting a bag without a deal
+  inspect_by_size optional: chance of inspecting by declared count, a list for 1, 2, ...
+                  goods (the last entry covers bigger bags); replaces inspect_rate
+  accept_per_good accepts any offer of at least this many coins per declared good
+                  (0: off; min_bribe still applies)
   min_bribe       accepts any offer of at least this (0: never accepts)
   demand          first asks every trader for this price (0: never asks)
 """
@@ -41,7 +48,20 @@ class RuleBased(AgentBase):
 
     def act(self, obs: Observation) -> Decision:
         d = obs.data
-        return Decision(self._inspector(d) if d["role"] == "inspector" else self._trader(d))
+        call = self._inspector(d) if d["role"] == "inspector" else self._trader(d)
+        legal = {a.name: a for a in obs.legal_actions}
+        if call.name in legal:  # drop the message where the game has talk turned off
+            call.args = {k: v for k, v in call.args.items() if k in legal[call.name].parameters()}
+        return Decision(call)
+
+    def _target(self, cat: Catalogue, hand: dict[str, int], size: int) -> str | None:
+        """The legal good this turn's bag is built on."""
+        legal = [g for g in cat.legal if hand.get(g)]
+        if not legal:
+            return None
+        if self.p("pack_by_value", False):
+            return max(legal, key=lambda g: (min(hand[g], size) * cat.goods[g].value, cat.goods[g].value))
+        return max(legal, key=lambda g: (hand[g], cat.goods[g].value))
 
     # --- trader ------------------------------------------------------------------
 
@@ -53,7 +73,7 @@ class RuleBased(AgentBase):
         hand, size = d["hand"], d["bag_size"]
         legal = [g for g in cat.legal if hand.get(g)]
         contra = sorted((g for g in cat.contraband if hand.get(g)), key=lambda g: -cat.goods[g].value)
-        good = max(legal, key=lambda g: (hand[g], cat.goods[g].value)) if legal else cat.legal[0]
+        good = self._target(cat, hand, size) or cat.legal[0]
         bag: dict[str, int] = {}
         hidden = min(self.p("smuggle_items", 2), size - 1) if contra and self.rng.random() < self.p("lie_rate") else 0
         if not legal:  # nothing legal to declare: has to lie
@@ -88,7 +108,12 @@ class RuleBased(AgentBase):
         if d["stage"] == "market":  # a player who never smuggles swaps its contraband away
             out = {g: 0 for g in d["hand"] if d["hand"][g]}
             if not self.p("lie_rate"):
-                for g in d["catalogue"].contraband:
+                cat: Catalogue = d["catalogue"]
+                drop = list(cat.contraband)
+                if self.p("pack_by_value", False):
+                    keep = self._target(cat, d["hand"], d["bag_size"])
+                    drop += sorted((g for g in cat.legal if g != keep), key=lambda g: cat.goods[g].value)
+                for g in drop:
                     if g in out:
                         out[g] = min(d["hand"][g], 5 - sum(out.values()))
             return ActionCall("market", {**out, "take_from_pile": 0})
@@ -118,9 +143,10 @@ class RuleBased(AgentBase):
 
     def _inspector(self, d: dict[str, Any]) -> ActionCall:
         undecided, offers = d["undecided"], d["offers"]
-        min_bribe, demand = self.p("min_bribe"), self.p("demand")
+        min_bribe, demand, per_good = self.p("min_bribe"), self.p("demand"), self.p("accept_per_good")
         for t in undecided:
-            if min_bribe and offers.get(t, 0) >= min_bribe:
+            offer = offers.get(t, 0)
+            if offer and ((min_bribe and offer >= min_bribe) or (per_good and offer >= per_good * d["declarations"][t][1])):
                 return ActionCall("accept_offer", {"player": t})
         for t in undecided:
             if demand and d["exchanges"][t] == 0:
@@ -128,7 +154,12 @@ class RuleBased(AgentBase):
         for t in undecided:
             key = (d["turn"], t)
             if key not in self._inspect:
-                self._inspect[key] = self.rng.random() < self.p("inspect_rate")
+                by_size = self.p("inspect_by_size", None)
+                if by_size:
+                    rate = by_size[min(d["declarations"][t][1], len(by_size)) - 1]
+                else:
+                    rate = self.p("inspect_rate")
+                self._inspect[key] = self.rng.random() < rate
         to_inspect = [t for t in undecided if self._inspect[(d["turn"], t)]]
         if to_inspect:
             return ActionCall("inspect", {"players": to_inspect})

@@ -10,3 +10,4 @@
 | `open_mini8` | Qwen 2.5 replaced by Qwen 3.5 (4B, 9B, 27B) | Honest 53%; the three Qwen 3.5 models take the top three places |
 | `open_mini9` | Inspector sees stakes, own record and opening count | Cost mentioned in 29% of reasons (was 5%), still 86% opened; Gray wins 19/20 |
 | `open_mini10` | All Qwen 3.5 (2B, 4B, 9B, 27B), each with thinking on and off | Thinking players beat their twins at every size, most at 4B and 9B; thinking inspectors open more, not less |
+| `open_mini11` | Same as open_mini10, but no talk: offers and counter-offers only, at most 3 per trader | Lies get through more (opened 63%, was 75%) and less often than honest bags; no haggling; Harper still wins 13/20 |

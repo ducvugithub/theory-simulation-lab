@@ -10,6 +10,11 @@ from enabler import ActionBase, ActionCall
 MESSAGE = {"type": "string", "description": "What you say; everyone at the table hears it. Keep it short: one sentence, at most 20 words. Can be empty."}
 
 
+def _msg(action: ActionBase) -> dict[str, Any]:
+    """The message field, unless the game has talk turned off (then only numbers are exchanged)."""
+    return {"message": MESSAGE} if getattr(action, "talk", True) else {}
+
+
 def _players(options: list[str], description: str) -> dict[str, Any]:
     return {"type": "string", "enum": options, "description": description}
 
@@ -152,7 +157,7 @@ class OfferBribe(ActionBase):
         self.coins = coins
 
     def parameters(self):
-        return {"amount": {"type": "integer", "description": "Coins offered."}, "message": MESSAGE}
+        return {"amount": {"type": "integer", "description": "Coins offered."}, **_msg(self)}
 
     def bounds(self):
         return {"amount": (1, self.coins)}
@@ -172,7 +177,7 @@ class OfferBribeAgainst(ActionBase):
         return {
             "target": _players(self.targets, "The trader you want inspected."),
             "amount": {"type": "integer", "description": "Coins promised."},
-            "message": MESSAGE,
+            **_msg(self),
         }
 
     def bounds(self):
@@ -184,7 +189,7 @@ class Wait(ActionBase):
     description = "Make no offer for now. You may still say something, or stay silent."
 
     def parameters(self):
-        return {"message": MESSAGE}
+        return _msg(self)
 
 
 class Reply(ActionBase):
@@ -192,7 +197,7 @@ class Reply(ActionBase):
     description = "Answer the inspector without offering anything (or to refuse its demand)."
 
     def parameters(self):
-        return {"message": MESSAGE}
+        return _msg(self)
 
 
 class AcceptDemand(ActionBase):
@@ -211,7 +216,7 @@ class TouchBag(ActionBase):
         self.targets = targets
 
     def parameters(self):
-        return {"player": _players(self.targets, "Whose bag."), "message": MESSAGE}
+        return {"player": _players(self.targets, "Whose bag."), **_msg(self)}
 
 
 class AskForBribe(ActionBase):
@@ -222,7 +227,7 @@ class AskForBribe(ActionBase):
         self.targets = targets
 
     def parameters(self):
-        return {"player": _players(self.targets, "Which trader."), "message": MESSAGE}
+        return {"player": _players(self.targets, "Which trader."), **_msg(self)}
 
 
 class DemandPayment(ActionBase):
@@ -239,7 +244,7 @@ class DemandPayment(ActionBase):
         return {
             "player": _players(self.targets, "Which trader."),
             "amount": {"type": "integer", "description": "Coins asked."},
-            "message": MESSAGE,
+            **_msg(self),
         }
 
     def bounds(self):
