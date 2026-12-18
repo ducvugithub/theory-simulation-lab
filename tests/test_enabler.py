@@ -192,3 +192,40 @@ def test_openai_compat_thinking_overflow_falls_back():
     cut = sent[1]["messages"]
     assert cut[-2] == {"role": "assistant", "content": "My thinking so far (unfinished):\nloop loop"}
     assert cut[-1]["role"] == "user" and cut[-1]["content"].startswith("Time is up")
+
+
+def test_claude_thinks_only_at_key_steps(monkeypatch):
+    from types import SimpleNamespace as NS
+
+    from enabler.llm.anthropic import AnthropicClient
+
+    sent = []
+
+    class Fake:
+        def create(self, **kw):
+            sent.append(kw)
+            return NS(content=[NS(type="text", text="ok")], model="m", stop_reason="end_turn",
+                      usage=NS(input_tokens=1, output_tokens=1))
+
+    monkeypatch.setattr(AnthropicClient, "_make_client", lambda self, cfg: NS(messages=Fake()))
+    c = AnthropicClient({"model": "m", "max_tokens": 1024, "effort": "low", "thinking": {"type": "disabled"},
+                         "key_step_thinking": {"type": "adaptive"}, "thinking_max_tokens": 16000, "key_step_effort": "medium"})
+    assert c.thinks_at_key_steps
+    c.complete("s", [{"role": "user", "content": "hi"}])
+    c.complete("s", [{"role": "user", "content": "hi"}], think=True)
+    assert sent[0]["thinking"] == {"type": "disabled"} and sent[0]["max_tokens"] == 1024
+    assert sent[0]["output_config"] == {"effort": "low"}
+    assert sent[1]["thinking"] == {"type": "adaptive"} and sent[1]["max_tokens"] == 16000
+    assert sent[1]["output_config"] == {"effort": "medium"}
+    off = AnthropicClient({"model": "m", "thinking": {"type": "disabled"}})
+    assert off.thinks_at_key_steps is False
+
+
+def test_claude_schema_drops_integer_bounds():
+    from enabler.llm.anthropic import _no_bounds
+
+    s = {"type": "object", "properties": {"n": {"type": "integer", "minimum": 0, "maximum": 5, "description": "0 to 5"}},
+         "anyOf": [{"type": "integer", "minimum": 1}]}
+    out = _no_bounds(s)
+    assert out["properties"]["n"] == {"type": "integer", "description": "0 to 5"}
+    assert out["anyOf"] == [{"type": "integer"}]

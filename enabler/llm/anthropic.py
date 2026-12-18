@@ -8,6 +8,16 @@ from enabler.llm.openai_compat import move_schema, tools_as_text
 from enabler.situations.actions import ActionCall
 
 
+def _no_bounds(schema: Any) -> Any:
+    """Drop minimum/maximum, which Claude's structured outputs reject. The bounds stay in each
+    field's description, and the game still checks them."""
+    if isinstance(schema, dict):
+        return {k: _no_bounds(v) for k, v in schema.items() if k not in ("minimum", "maximum")}
+    if isinstance(schema, list):
+        return [_no_bounds(v) for v in schema]
+    return schema
+
+
 @register_provider("anthropic")
 class AnthropicClient(LLMClientBase):
     default_model = "claude-opus-5-5"
@@ -17,6 +27,12 @@ class AnthropicClient(LLMClientBase):
         self.max_tokens = cfg.get("max_tokens", 16000)
         self.effort = cfg.get("effort")
         self.thinking = cfg.get("thinking")  # e.g. {type: adaptive, display: summarized}
+        # key_step_thinking: thinking used only where the game marks a key step (think=True), e.g.
+        # {type: adaptive}; every other call uses `thinking`. thinking_max_tokens: max_tokens then.
+        self.key_step_thinking = cfg.get("key_step_thinking")
+        self.thinks_at_key_steps = bool(self.key_step_thinking)
+        self.thinking_max_tokens = cfg.get("thinking_max_tokens", self.max_tokens)
+        self.key_step_effort = cfg.get("key_step_effort", self.effort)
         # tools_in_prompt (+ structured_output): as in openai_compat, list the actions in the system
         # prompt and get one JSON reply {reasoning, move}, constrained by a JSON schema. Lets Claude
         # answer exactly like the open models; off by default (native tool calls).
@@ -31,20 +47,24 @@ class AnthropicClient(LLMClientBase):
         # The SDK retries 429/5xx with exponential backoff.
         return anthropic.Anthropic(max_retries=cfg.get("max_retries", 5))
 
-    def complete(self, system, messages, tools=None) -> LLMResponse:
+    def complete(self, system, messages, tools=None, think: bool = False) -> LLMResponse:
+        key = think and self.key_step_thinking
         kwargs: dict[str, Any] = dict(
-            model=self.model, max_tokens=self.max_tokens, system=system, messages=messages
+            model=self.model, max_tokens=self.thinking_max_tokens if key else self.max_tokens,
+            system=system, messages=messages,
         )
         output_config: dict[str, Any] = {}
-        if self.effort:
-            output_config["effort"] = self.effort
-        if self.thinking:
-            kwargs["thinking"] = self.thinking
+        effort = self.key_step_effort if key else self.effort
+        if effort:
+            output_config["effort"] = effort
+        thinking = self.key_step_thinking if key else self.thinking
+        if thinking:
+            kwargs["thinking"] = thinking
         if tools and self.tools_in_prompt:
             kwargs["system"] = system + "\n\n" + tools_as_text(tools, self.structured_output)
             if self.structured_output:
                 output_config["format"] = {
-                    "type": "json_schema", "schema": move_schema(tools, self.max_reasoning_chars)}
+                    "type": "json_schema", "schema": _no_bounds(move_schema(tools, self.max_reasoning_chars))}
         elif tools:
             kwargs["tools"] = [
                 {"name": t["name"], "description": t["description"],

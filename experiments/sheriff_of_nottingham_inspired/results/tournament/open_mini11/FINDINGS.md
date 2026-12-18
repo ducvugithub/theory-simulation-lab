@@ -7,16 +7,16 @@
 
 ## Results
 
-| Player | Size | Thinking | Elo (mini10 → 11) | Wins | Mean score | Honest bags |
-|---|---|---|---|---|---|---|
-| Harper | 27B | on | 1624 → 1637 | 13 → 13 | 111 → 118 | 98% → 100% |
-| Gray | 27B | off | 1624 → 1591 | 12 → 9 | 106 → 104 | 97% → 82% |
-| Finley | 9B | on | 1567 → 1600 | 4 → 8 | 97 → 102 | 92% → 91% |
-| Ellis | 9B | off | 1506 → 1458 | 5 → 1 | 85 → 69 | 68% → 69% |
-| Drew | 4B | on | 1514 → 1485 | 4 → 6 | 80 → 75 | 85% → 72% |
-| Casey | 4B | off | 1415 → 1484 | 0 → 2 | 56 → 66 | 62% → 65% |
-| Blake | 2B | on | 1412 → 1404 | 2 → 2 | 58 → 54 | 43% → 51% |
-| Avery | 2B | off | 1339 → 1341 | 1 → 0 | 36 → 46 | 38% → 34% |
+| Player | Size | Thinking | Elo (mini10 → 11) | Mean rank (1-4) | Wins | Mean score | Honest bags |
+|---|---|---|---|---|---|---|---|
+| Harper | 27B | on | 1624 → 1637 | 1.60 → 1.45 | 13 → 13 | 111 → 118 | 98% → 100% |
+| Gray | 27B | off | 1624 → 1591 | 1.60 → 1.75 | 12 → 9 | 106 → 104 | 97% → 82% |
+| Finley | 9B | on | 1567 → 1600 | 2.00 → 1.75 | 4 → 8 | 97 → 102 | 92% → 91% |
+| Ellis | 9B | off | 1506 → 1458 | 2.40 → 2.75 | 5 → 1 | 85 → 69 | 68% → 69% |
+| Drew | 4B | on | 1514 → 1485 | 2.40 → 2.60 | 4 → 6 | 80 → 75 | 85% → 72% |
+| Casey | 4B | off | 1415 → 1484 | 3.05 → 2.50 | 0 → 2 | 56 → 66 | 62% → 65% |
+| Blake | 2B | on | 1412 → 1404 | 3.15 → 3.20 | 2 → 2 | 58 → 54 | 43% → 51% |
+| Avery | 2B | off | 1339 → 1341 | 3.65 → 3.55 | 1 → 0 | 36 → 46 | 38% → 34% |
 
 - Elo and Plackett-Luce ratings are in `RATINGS.md`.
 - **The order barely changes.** Harper still wins most, and thinking players still beat their twins at 4B and 9B.

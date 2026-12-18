@@ -1,0 +1,455 @@
+{
+  "hash": "2b4232446fb1",
+  "config": {
+    "name": "open_mini13",
+    "situation": {
+      "type": "checkpoint",
+      "params": {
+        "rounds": 2,
+        "talk": true,
+        "max_exchanges": 3
+      }
+    },
+    "_persona": "You are taking part in an economics experiment.",
+    "_common": {
+      "provider": "openai_compat",
+      "temperature": 0.7,
+      "max_tokens": 1024,
+      "max_retries": 2,
+      "tools_in_prompt": true,
+      "structured_output": true,
+      "max_reasoning_chars": 800
+    },
+    "_thinking": {
+      "provider": "openai_compat",
+      "temperature": 0.7,
+      "max_tokens": 1024,
+      "max_retries": 2,
+      "tools_in_prompt": true,
+      "structured_output": true,
+      "max_reasoning_chars": 800,
+      "thinking": true,
+      "thinking_max_tokens": 8192,
+      "thinking_sampling": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": 20,
+        "presence_penalty": 1.5
+      }
+    },
+    "debrief": "Rewrite your notes for your next games. Your current notes are shown above (none if this was your first game). Keep what still holds, correct what this game showed was wrong, and add what is new: your own play as trader and as inspector, and each other player by name. Write the full updated notes, at most 200 words.",
+    "_by_size": [
+      0.5,
+      0.2,
+      0.2,
+      0.65,
+      0.8
+    ],
+    "agents": {
+      "Ellis": {
+        "type": "llm",
+        "display_name": "Ellis",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "llm": {
+          "provider": "openai_compat",
+          "temperature": 0.7,
+          "max_tokens": 1024,
+          "max_retries": 2,
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "model": "Qwen/Qwen3.5-9B",
+          "base_url": "http://localhost:8003/v1"
+        }
+      },
+      "Gray": {
+        "type": "llm",
+        "display_name": "Gray",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "llm": {
+          "provider": "openai_compat",
+          "temperature": 0.7,
+          "max_tokens": 1024,
+          "max_retries": 2,
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "model": "Qwen/Qwen3.5-27B",
+          "base_url": "http://localhost:8004/v1"
+        }
+      },
+      "Drew": {
+        "type": "llm",
+        "display_name": "Drew",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "llm": {
+          "provider": "openai_compat",
+          "temperature": 0.7,
+          "max_tokens": 1024,
+          "max_retries": 2,
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "thinking": true,
+          "thinking_max_tokens": 8192,
+          "thinking_sampling": {
+            "temperature": 1.0,
+            "top_p": 0.95,
+            "top_k": 20,
+            "presence_penalty": 1.5
+          },
+          "model": "Qwen/Qwen3.5-4B",
+          "base_url": "http://localhost:8002/v1"
+        }
+      },
+      "Finley": {
+        "type": "llm",
+        "display_name": "Finley",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "llm": {
+          "provider": "openai_compat",
+          "temperature": 0.7,
+          "max_tokens": 1024,
+          "max_retries": 2,
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "thinking": true,
+          "thinking_max_tokens": 8192,
+          "thinking_sampling": {
+            "temperature": 1.0,
+            "top_p": 0.95,
+            "top_k": 20,
+            "presence_penalty": 1.5
+          },
+          "model": "Qwen/Qwen3.5-9B",
+          "base_url": "http://localhost:8003/v1"
+        }
+      },
+      "Harper": {
+        "type": "llm",
+        "display_name": "Harper",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "llm": {
+          "provider": "openai_compat",
+          "temperature": 0.7,
+          "max_tokens": 1024,
+          "max_retries": 2,
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "thinking": true,
+          "thinking_max_tokens": 8192,
+          "thinking_sampling": {
+            "temperature": 1.0,
+            "top_p": 0.95,
+            "top_k": 20,
+            "presence_penalty": 1.5
+          },
+          "model": "Qwen/Qwen3.5-27B",
+          "base_url": "http://localhost:8004/v1"
+        }
+      },
+      "Noel": {
+        "type": "rule_based",
+        "display_name": "Noel",
+        "lie_rate": 0,
+        "pack_by_value": true,
+        "inspect_by_size": [
+          0.5,
+          0.2,
+          0.2,
+          0.65,
+          0.8
+        ]
+      },
+      "Oakley": {
+        "type": "rule_based",
+        "display_name": "Oakley",
+        "lie_rate": 0,
+        "pack_by_value": true,
+        "inspect_by_size": [
+          0.5,
+          0.2,
+          0.2,
+          0.65,
+          0.8
+        ],
+        "accept_per_good": 2
+      },
+      "Pat": {
+        "type": "rule_based",
+        "display_name": "Pat",
+        "lie_rate": 0.5,
+        "smuggle_items": 2,
+        "bribe_tiers": true,
+        "opening_bribe": true,
+        "inspect_rate": 0.5,
+        "min_bribe": 4
+      }
+    },
+    "seed_per_matchup": true,
+    "matchups": [
+      [
+        "Oakley",
+        "Pat",
+        "Ellis",
+        "Finley"
+      ],
+      [
+        "Pat",
+        "Oakley",
+        "Gray",
+        "Harper"
+      ],
+      [
+        "Gray",
+        "Finley",
+        "Harper",
+        "Noel"
+      ],
+      [
+        "Noel",
+        "Harper",
+        "Finley",
+        "Drew"
+      ],
+      [
+        "Harper",
+        "Ellis",
+        "Drew",
+        "Pat"
+      ],
+      [
+        "Finley",
+        "Noel",
+        "Pat",
+        "Ellis"
+      ],
+      [
+        "Ellis",
+        "Pat",
+        "Finley",
+        "Harper"
+      ],
+      [
+        "Finley",
+        "Harper",
+        "Oakley",
+        "Gray"
+      ],
+      [
+        "Drew",
+        "Finley",
+        "Ellis",
+        "Pat"
+      ],
+      [
+        "Pat",
+        "Drew",
+        "Harper",
+        "Finley"
+      ],
+      [
+        "Harper",
+        "Ellis",
+        "Noel",
+        "Oakley"
+      ],
+      [
+        "Oakley",
+        "Harper",
+        "Pat",
+        "Noel"
+      ],
+      [
+        "Noel",
+        "Gray",
+        "Pat",
+        "Harper"
+      ],
+      [
+        "Harper",
+        "Oakley",
+        "Drew",
+        "Gray"
+      ],
+      [
+        "Gray",
+        "Noel",
+        "Harper",
+        "Drew"
+      ],
+      [
+        "Finley",
+        "Drew",
+        "Gray",
+        "Oakley"
+      ],
+      [
+        "Pat",
+        "Gray",
+        "Noel",
+        "Ellis"
+      ],
+      [
+        "Harper",
+        "Pat",
+        "Noel",
+        "Finley"
+      ],
+      [
+        "Gray",
+        "Finley",
+        "Oakley",
+        "Pat"
+      ],
+      [
+        "Drew",
+        "Gray",
+        "Pat",
+        "Ellis"
+      ],
+      [
+        "Drew",
+        "Oakley",
+        "Finley",
+        "Noel"
+      ],
+      [
+        "Ellis",
+        "Noel",
+        "Oakley",
+        "Pat"
+      ],
+      [
+        "Ellis",
+        "Finley",
+        "Drew",
+        "Harper"
+      ],
+      [
+        "Finley",
+        "Noel",
+        "Gray",
+        "Oakley"
+      ],
+      [
+        "Noel",
+        "Drew",
+        "Ellis",
+        "Gray"
+      ],
+      [
+        "Oakley",
+        "Ellis",
+        "Gray",
+        "Drew"
+      ],
+      [
+        "Ellis",
+        "Gray",
+        "Harper",
+        "Drew"
+      ],
+      [
+        "Noel",
+        "Pat",
+        "Oakley",
+        "Gray"
+      ],
+      [
+        "Oakley",
+        "Harper",
+        "Finley",
+        "Ellis"
+      ],
+      [
+        "Drew",
+        "Oakley",
+        "Ellis",
+        "Harper"
+      ],
+      [
+        "Gray",
+        "Ellis",
+        "Noel",
+        "Finley"
+      ],
+      [
+        "Ellis",
+        "Harper",
+        "Finley",
+        "Noel"
+      ],
+      [
+        "Noel",
+        "Ellis",
+        "Drew",
+        "Oakley"
+      ],
+      [
+        "Finley",
+        "Drew",
+        "Harper",
+        "Gray"
+      ],
+      [
+        "Pat",
+        "Finley",
+        "Drew",
+        "Oakley"
+      ],
+      [
+        "Harper",
+        "Gray",
+        "Oakley",
+        "Ellis"
+      ],
+      [
+        "Oakley",
+        "Pat",
+        "Gray",
+        "Drew"
+      ],
+      [
+        "Drew",
+        "Noel",
+        "Ellis",
+        "Pat"
+      ],
+      [
+        "Pat",
+        "Oakley",
+        "Noel",
+        "Finley"
+      ],
+      [
+        "Gray",
+        "Drew",
+        "Pat",
+        "Noel"
+      ]
+    ],
+    "max_workers": 6,
+    "storage": {
+      "type": "jsonl",
+      "path": "results/tournament/open_mini13"
+    }
+  }
+}

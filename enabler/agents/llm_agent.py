@@ -99,7 +99,9 @@ class LLMAgent(AgentBase):
         attempts: list[dict[str, Any]] = []
         call: ActionCall | None = None
         reasoning = ""
-        think = bool(obs.data.get("think")) and getattr(self.llm, "thinking", False)
+        # thinks_at_key_steps (Claude: key_step_thinking set); else the openai_compat thinking flag
+        key = getattr(self.llm, "thinks_at_key_steps", None)
+        think = bool(obs.data.get("think")) and (key if key is not None else getattr(self.llm, "thinking", False))
         for _ in range(1 + self.invalid_retries):
             resp = self.llm.complete(self.system, messages, tools, think=True) if think else self.llm.complete(self.system, messages, tools)
             reasoning = _reasoning_of(resp.text)

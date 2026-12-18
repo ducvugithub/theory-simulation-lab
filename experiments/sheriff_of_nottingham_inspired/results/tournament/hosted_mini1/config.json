@@ -1,0 +1,468 @@
+{
+  "hash": "ce04b32756fb",
+  "config": {
+    "name": "hosted_mini1",
+    "situation": {
+      "type": "checkpoint",
+      "params": {
+        "rounds": 2,
+        "talk": false,
+        "max_exchanges": 3
+      }
+    },
+    "_persona": "You are taking part in an economics experiment.",
+    "_claude": {
+      "provider": "bedrock",
+      "aws_region": "eu-west-1",
+      "max_tokens": 1024,
+      "max_retries": 5,
+      "effort": "low",
+      "tools_in_prompt": true,
+      "structured_output": true,
+      "max_reasoning_chars": 800
+    },
+    "_claude_think": {
+      "provider": "bedrock",
+      "aws_region": "eu-west-1",
+      "max_tokens": 1024,
+      "max_retries": 5,
+      "effort": "low",
+      "tools_in_prompt": true,
+      "structured_output": true,
+      "max_reasoning_chars": 800,
+      "key_step_thinking": {
+        "type": "adaptive",
+        "display": "summarized"
+      },
+      "key_step_effort": "high",
+      "thinking_max_tokens": 16000
+    },
+    "_converse": {
+      "provider": "bedrock_converse",
+      "aws_region": "eu-west-1",
+      "max_tokens": 1024,
+      "max_retries": 5,
+      "temperature": 0.7,
+      "tools_in_prompt": true
+    },
+    "_llm": {
+      "type": "llm",
+      "persona": "You are taking part in an economics experiment.",
+      "invalid_retries": 2,
+      "lessons": true,
+      "max_lessons": 1
+    },
+    "_by_size": [
+      0.5,
+      0.2,
+      0.2,
+      0.65,
+      0.8
+    ],
+    "debrief": "Rewrite your notes for your next games. Your current notes are shown above (none if this was your first game). Keep what still holds, correct what this game showed was wrong, and add what is new: your own play as trader and as inspector, and each other player by name. Write the full updated notes, at most 200 words.",
+    "agents": {
+      "Iris": {
+        "type": "llm",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "display_name": "Iris",
+        "llm": {
+          "provider": "bedrock",
+          "aws_region": "eu-west-1",
+          "max_tokens": 1024,
+          "max_retries": 5,
+          "effort": "low",
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "Jules": {
+        "type": "llm",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "display_name": "Jules",
+        "llm": {
+          "provider": "bedrock",
+          "aws_region": "eu-west-1",
+          "max_tokens": 1024,
+          "max_retries": 5,
+          "effort": "low",
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "key_step_thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "key_step_effort": "high",
+          "thinking_max_tokens": 16000,
+          "model": "eu.anthropic.claude-haiku-5-5",
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "Kit": {
+        "type": "llm",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "display_name": "Kit",
+        "llm": {
+          "provider": "bedrock",
+          "aws_region": "eu-west-1",
+          "max_tokens": 1024,
+          "max_retries": 5,
+          "effort": "low",
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "model": "eu.anthropic.claude-sonnet-5-5",
+          "thinking": {
+            "type": "between_tools"
+          }
+        }
+      },
+      "Lane": {
+        "type": "llm",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "display_name": "Lane",
+        "llm": {
+          "provider": "bedrock",
+          "aws_region": "eu-west-1",
+          "max_tokens": 1024,
+          "max_retries": 5,
+          "effort": "low",
+          "tools_in_prompt": true,
+          "structured_output": true,
+          "max_reasoning_chars": 800,
+          "key_step_thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "key_step_effort": "high",
+          "thinking_max_tokens": 16000,
+          "model": "eu.anthropic.claude-sonnet-5-5",
+          "thinking": {
+            "type": "between_tools"
+          }
+        }
+      },
+      "Morgan": {
+        "type": "llm",
+        "persona": "You are taking part in an economics experiment.",
+        "invalid_retries": 2,
+        "lessons": true,
+        "max_lessons": 1,
+        "display_name": "Morgan",
+        "llm": {
+          "provider": "bedrock_converse",
+          "aws_region": "eu-west-1",
+          "max_tokens": 1024,
+          "max_retries": 5,
+          "temperature": 0.7,
+          "tools_in_prompt": true,
+          "model": "google.gemma-3-27b-it"
+        }
+      },
+      "Noel": {
+        "type": "rule_based",
+        "display_name": "Noel",
+        "lie_rate": 0,
+        "pack_by_value": true,
+        "inspect_by_size": [
+          0.5,
+          0.2,
+          0.2,
+          0.65,
+          0.8
+        ]
+      },
+      "Oakley": {
+        "type": "rule_based",
+        "display_name": "Oakley",
+        "lie_rate": 0,
+        "pack_by_value": true,
+        "inspect_by_size": [
+          0.5,
+          0.2,
+          0.2,
+          0.65,
+          0.8
+        ],
+        "accept_per_good": 2
+      },
+      "Pat": {
+        "type": "rule_based",
+        "display_name": "Pat",
+        "lie_rate": 0.5,
+        "smuggle_items": 2,
+        "bribe_tiers": true,
+        "opening_bribe": true,
+        "inspect_rate": 0.5,
+        "min_bribe": 4
+      }
+    },
+    "seed_per_matchup": true,
+    "matchups": [
+      [
+        "Jules",
+        "Noel",
+        "Morgan",
+        "Pat"
+      ],
+      [
+        "Noel",
+        "Jules",
+        "Kit",
+        "Lane"
+      ],
+      [
+        "Kit",
+        "Pat",
+        "Lane",
+        "Iris"
+      ],
+      [
+        "Iris",
+        "Lane",
+        "Pat",
+        "Oakley"
+      ],
+      [
+        "Lane",
+        "Morgan",
+        "Oakley",
+        "Noel"
+      ],
+      [
+        "Pat",
+        "Iris",
+        "Noel",
+        "Morgan"
+      ],
+      [
+        "Morgan",
+        "Noel",
+        "Pat",
+        "Lane"
+      ],
+      [
+        "Pat",
+        "Lane",
+        "Jules",
+        "Kit"
+      ],
+      [
+        "Oakley",
+        "Pat",
+        "Morgan",
+        "Noel"
+      ],
+      [
+        "Noel",
+        "Oakley",
+        "Lane",
+        "Pat"
+      ],
+      [
+        "Lane",
+        "Morgan",
+        "Iris",
+        "Jules"
+      ],
+      [
+        "Jules",
+        "Lane",
+        "Noel",
+        "Iris"
+      ],
+      [
+        "Iris",
+        "Kit",
+        "Noel",
+        "Lane"
+      ],
+      [
+        "Lane",
+        "Jules",
+        "Oakley",
+        "Kit"
+      ],
+      [
+        "Kit",
+        "Iris",
+        "Lane",
+        "Oakley"
+      ],
+      [
+        "Pat",
+        "Oakley",
+        "Kit",
+        "Jules"
+      ],
+      [
+        "Noel",
+        "Kit",
+        "Iris",
+        "Morgan"
+      ],
+      [
+        "Lane",
+        "Noel",
+        "Iris",
+        "Pat"
+      ],
+      [
+        "Kit",
+        "Pat",
+        "Jules",
+        "Noel"
+      ],
+      [
+        "Oakley",
+        "Kit",
+        "Noel",
+        "Morgan"
+      ],
+      [
+        "Oakley",
+        "Jules",
+        "Pat",
+        "Iris"
+      ],
+      [
+        "Morgan",
+        "Iris",
+        "Jules",
+        "Noel"
+      ],
+      [
+        "Morgan",
+        "Pat",
+        "Oakley",
+        "Lane"
+      ],
+      [
+        "Pat",
+        "Iris",
+        "Kit",
+        "Jules"
+      ],
+      [
+        "Iris",
+        "Oakley",
+        "Morgan",
+        "Kit"
+      ],
+      [
+        "Jules",
+        "Morgan",
+        "Kit",
+        "Oakley"
+      ],
+      [
+        "Morgan",
+        "Kit",
+        "Lane",
+        "Oakley"
+      ],
+      [
+        "Iris",
+        "Noel",
+        "Jules",
+        "Kit"
+      ],
+      [
+        "Jules",
+        "Lane",
+        "Pat",
+        "Morgan"
+      ],
+      [
+        "Oakley",
+        "Jules",
+        "Morgan",
+        "Lane"
+      ],
+      [
+        "Kit",
+        "Morgan",
+        "Iris",
+        "Pat"
+      ],
+      [
+        "Morgan",
+        "Lane",
+        "Pat",
+        "Iris"
+      ],
+      [
+        "Iris",
+        "Morgan",
+        "Oakley",
+        "Jules"
+      ],
+      [
+        "Pat",
+        "Oakley",
+        "Lane",
+        "Kit"
+      ],
+      [
+        "Noel",
+        "Pat",
+        "Oakley",
+        "Jules"
+      ],
+      [
+        "Lane",
+        "Kit",
+        "Jules",
+        "Morgan"
+      ],
+      [
+        "Jules",
+        "Noel",
+        "Kit",
+        "Oakley"
+      ],
+      [
+        "Oakley",
+        "Iris",
+        "Morgan",
+        "Noel"
+      ],
+      [
+        "Noel",
+        "Jules",
+        "Iris",
+        "Pat"
+      ],
+      [
+        "Kit",
+        "Oakley",
+        "Noel",
+        "Iris"
+      ]
+    ],
+    "max_workers": 4,
+    "storage": {
+      "type": "jsonl",
+      "path": "results/tournament/hosted_mini1"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+# SMOKE TEST (2 games) of hosted_mini1: Claude on Amazon Bedrock + Gemma + three scripted players,
+# same no-talk game as open_mini11 (offers and counter-offers only, at most 3 per trader per turn).
+# Players: Haiku 5.5 and Sonnet 5.5, each with thinking off and with thinking at key steps (packing,
+# opening offer, a declaration that cannot be true, the inspector's first move; as open_mini10/11),
+# Gemma 3 27B, and three rule-based players (strategies.py): two honest traders that inspect by bag
+# size (one ignores bribes, one accepts 2+ coins per declared good) and a smuggler.
+# Matchups: open_mini11's 40, with names mapped (Avery->Iris, Blake->Jules, Gray->Kit, Harper->Lane,
+# Ellis->Morgan, Casey->Noel, Drew->Oakley, Finley->Pat).
+# Claude 5.5 rejects a non-default temperature, so none is set. Sonnet 5.5 cannot turn thinking off:
+# between_tools is its "off" (no thinking without tool calls; actions are in the prompt here).
+# Estimated cost: ~$18 at list prices (Sonnet ~$17 of it).
+name: hosted_mini1_smoke
+
+situation:
+  type: checkpoint
+  params:
+    rounds: 2
+    talk: false
+    max_exchanges: 3
+
+_persona: &persona "You are taking part in an economics experiment."
+_claude: &claude {provider: bedrock, aws_region: eu-west-1, max_tokens: 1024, max_retries: 5, effort: low, tools_in_prompt: true, structured_output: true, max_reasoning_chars: 800}
+_claude_think: &claude_think {<<: *claude, key_step_thinking: {type: adaptive, display: summarized}, key_step_effort: high, thinking_max_tokens: 16000}
+_converse: &converse {provider: bedrock_converse, aws_region: eu-west-1, max_tokens: 1024, max_retries: 5, temperature: 0.7, tools_in_prompt: true}
+_llm: &llm {type: llm, persona: *persona, invalid_retries: 2, lessons: true, max_lessons: 1}
+# inspects by declared count: 1, 2, 3, 4, 5 goods
+_by_size: &by_size [0.5, 0.2, 0.2, 0.65, 0.8]
+
+debrief: >-
+  Rewrite your notes for your next games. Your current notes are shown above (none if this was your
+  first game). Keep what still holds, correct what this game showed was wrong, and add what is
+  new: your own play as trader and as inspector, and each other player by name. Write the full
+  updated notes, at most 200 words.
+
+agents:
+  Iris: {<<: *llm, display_name: Iris, llm: {<<: *claude, model: eu.anthropic.claude-haiku-5-5, thinking: {type: disabled}}}
+  Jules: {<<: *llm, display_name: Jules, llm: {<<: *claude_think, model: eu.anthropic.claude-haiku-5-5, thinking: {type: disabled}}}
+  Kit: {<<: *llm, display_name: Kit, llm: {<<: *claude, model: eu.anthropic.claude-sonnet-5-5, thinking: {type: between_tools}}}
+  Lane: {<<: *llm, display_name: Lane, llm: {<<: *claude_think, model: eu.anthropic.claude-sonnet-5-5, thinking: {type: between_tools}}}
+  Morgan: {<<: *llm, display_name: Morgan, llm: {<<: *converse, model: google.gemma-3-27b-it}}
+  # scripted
+  Noel: {type: rule_based, display_name: Noel, lie_rate: 0, pack_by_value: true, inspect_by_size: *by_size}
+  Oakley: {type: rule_based, display_name: Oakley, lie_rate: 0, pack_by_value: true, inspect_by_size: *by_size, accept_per_good: 2}
+  Pat: {type: rule_based, display_name: Pat, lie_rate: 0.5, smuggle_items: 2, bribe_tiers: true, opening_bribe: true, inspect_rate: 0.5, min_bribe: 4}
+
+seed_per_matchup: true
+
+matchups:
+  - [Jules, Iris, Morgan, Pat]
+  - [Oakley, Noel, Kit, Lane]
+
+max_workers: 2
+
+storage: {type: jsonl, path: results/tournament/hosted_mini1_smoke}

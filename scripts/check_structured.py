@@ -36,6 +36,8 @@ for rules, text, legal in states():
     tools = [a.to_tool() for a in legal]
     print("== moves:", ", ".join(t["name"] for t in tools))
     for name, a in cfg["agents"].items():
+        if "llm" not in a:  # scripted players need no server
+            continue
         llm = OpenAICompatClient(a["llm"])
         try:
             think = bool(a["llm"].get("thinking"))  # a thinking player: check a thinking reply too
