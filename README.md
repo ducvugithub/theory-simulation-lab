@@ -46,6 +46,7 @@ experiments/
   sheriff_of_nottingham_inspired/  4 players: pack, declare, bribe, negotiate, inspect
   tic_tac_toe/               two players, k in a row on an N x N board, judged against minimax
   personality_test/          personality questionnaires (IPIP-50, OEJTS, PVQ-21) for the same models
+  wason_246/                 Wason's 2-4-6 task: find a secret rule by testing number sets (confirmation bias)
 tests/
 ```
 

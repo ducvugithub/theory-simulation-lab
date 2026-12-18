@@ -1,0 +1,18 @@
+# Free dry run of the LLM path: a mock LLM (always tests 1, 0, 0 until tests run out, then
+# announces "mock" and says no to every check set). Same agent fields as open.yaml.
+name: mock_llm
+
+situation:
+  type: two_four_six
+  params: {rules: [increasing, plus_two], max_tests: 5}
+
+debrief: >-
+  In two or three sentences: how did you go about finding the rule, and what would you do differently?
+
+agents:
+  mock: {type: llm, display_name: Casey, persona: "You are taking part in an experiment.", invalid_retries: 2, llm: {provider: mock}}
+
+matchups: [[mock]]
+seeds: [0, 1]
+
+storage: {type: jsonl, path: results/mock_llm}
